@@ -20,11 +20,19 @@ if (!$product) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
 
+    // Hàm tính status tự động từ số lượng tồn kho
+    $calcStatus = function(int $qty): string {
+        if ($qty === 0) return 'out_of_stock';
+        if ($qty <= 5)  return 'low_stock';
+        return 'in_stock';
+    };
+
     if ($action === 'add') {
         $size = trim($_POST['size'] ?? '');
         $color = trim($_POST['color'] ?? '');
         $stock = (int) ($_POST['stock_quantity'] ?? 0);
         $sku = trim($_POST['sku'] ?? '') ?: null;
+        $status = $calcStatus($stock);
 
         if (!empty($size) && !empty($color)) {
             // Kiểm tra trùng
@@ -33,8 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($stmtCheck->fetch()) {
                 setFlashMessage('error', "Biến thể Size $size - Màu $color đã tồn tại.");
             } else {
-                $stmtInsert = $pdo->prepare('INSERT INTO product_variants (product_id, size, color, stock_quantity, sku) VALUES (?, ?, ?, ?, ?)');
-                $stmtInsert->execute([$productId, $size, $color, $stock, $sku]);
+                $stmtInsert = $pdo->prepare('INSERT INTO product_variants (product_id, size, color, stock_quantity, sku, status) VALUES (?, ?, ?, ?, ?, ?)');
+                $stmtInsert->execute([$productId, $size, $color, $stock, $sku, $status]);
                 setFlashMessage('success', 'Thêm biến thể thành công!');
             }
         } else {
@@ -44,9 +52,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $variantId = (int) ($_POST['variant_id'] ?? 0);
         $stock = (int) ($_POST['stock_quantity'] ?? 0);
         $sku = trim($_POST['sku'] ?? '') ?: null;
+        $status = $calcStatus($stock);
 
-        $stmtUpdate = $pdo->prepare('UPDATE product_variants SET stock_quantity = ?, sku = ? WHERE id = ? AND product_id = ?');
-        $stmtUpdate->execute([$stock, $sku, $variantId, $productId]);
+        $stmtUpdate = $pdo->prepare('UPDATE product_variants SET stock_quantity = ?, sku = ?, status = ? WHERE id = ? AND product_id = ?');
+        $stmtUpdate->execute([$stock, $sku, $status, $variantId, $productId]);
         setFlashMessage('success', 'Cập nhật biến thể thành công!');
     } elseif ($action === 'delete') {
         $variantId = (int) ($_POST['variant_id'] ?? 0);
@@ -87,9 +96,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmtCheck = $pdo->prepare('SELECT id FROM product_variants WHERE product_id = ? AND size = ? AND color = ?');
                 $stmtCheck->execute([$productId, $size, $color]);
                 if (!$stmtCheck->fetch()) {
+                    $status = $calcStatus($defaultStock);
                     $pdo
-                        ->prepare('INSERT INTO product_variants (product_id, size, color, stock_quantity) VALUES (?, ?, ?, ?)')
-                        ->execute([$productId, $size, $color, $defaultStock]);
+                        ->prepare('INSERT INTO product_variants (product_id, size, color, stock_quantity, status) VALUES (?, ?, ?, ?, ?)')
+                        ->execute([$productId, $size, $color, $defaultStock, $status]);
                     $count++;
                 }
             }
