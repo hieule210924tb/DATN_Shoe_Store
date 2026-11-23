@@ -89,7 +89,7 @@ include dirname(__DIR__) . '/includes/header.php';
                             <div class="col-md-8">
                                 <div class="mb-3">
                                     <label class="form-label text-muted">Email đăng nhập</label>
-                                    <input type="text" class="form-control" value="<?php echo e($user['email']); ?>" disabled style="background:#f8f9fa;">
+                                    <input type="text" class="form-control" value="<?php echo e($user['email']); ?>"  disabled style="background:#f8f9fa;">
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Họ và tên</label>

@@ -471,18 +471,44 @@ html {
     border-color: rgba(255, 255, 255, 0.08);
 }
 
-[data-theme="dark"] .table {
-    color: #e2e8f0;
+/* Tables in Dark Mode (Fix Bootstrap 5.3 white background override) */
+[data-theme="dark"] .table,
+[data-bs-theme="dark"] .table {
+    --bs-table-bg: transparent !important;
+    --bs-table-color: #cbd5e1 !important;
+    --bs-table-border-color: rgba(255, 255, 255, 0.07) !important;
+    --bs-table-hover-bg: rgba(255, 255, 255, 0.035) !important;
+    --bs-table-hover-color: #f8fafc !important;
+    --bs-table-striped-bg: rgba(255, 255, 255, 0.025) !important;
+    --bs-table-striped-color: #e2e8f0 !important;
+    color: #cbd5e1 !important;
+    border-color: rgba(255, 255, 255, 0.07) !important;
+    background-color: transparent !important;
 }
 
-[data-theme="dark"] .table thead th {
-    background: #0b0f19;
-    border-color: rgba(255, 255, 255, 0.08);
-    color: #cbd5e1;
+[data-theme="dark"] .table > :not(caption) > * > *,
+[data-bs-theme="dark"] .table > :not(caption) > * > * {
+    background-color: transparent !important;
+    color: inherit;
+    border-color: rgba(255, 255, 255, 0.07) !important;
 }
 
-[data-theme="dark"] .table td {
-    border-color: rgba(255, 255, 255, 0.06);
+[data-theme="dark"] .table thead th,
+[data-bs-theme="dark"] .table thead th {
+    background: #0b0f19 !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .table-hover > tbody > tr:hover > *,
+[data-bs-theme="dark"] .table-hover > tbody > tr:hover > * {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+    color: #f8fafc !important;
+}
+
+[data-theme="dark"] .table td,
+[data-bs-theme="dark"] .table td {
+    border-color: rgba(255, 255, 255, 0.07) !important;
 }
 
 /* Mobile Bottom Nav */
@@ -2872,4 +2898,434 @@ img {
     .hp-hero-title { font-size: 26px; }
     .hp-features-grid { grid-template-columns: repeat(1, 1fr); }
     .hp-brand-chip { min-width: 110px; }
+}
+
+/* =====================================================
+   ORDERS & ORDER DETAIL - MODERN DARK/LIGHT THEME
+   ===================================================== */
+.orders-card,
+.order-card {
+    background: #ffffff;
+    border: 1px solid var(--gray-200, #e2e8f0);
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.orders-table th {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 14px 16px;
+    white-space: nowrap;
+}
+
+.orders-table td {
+    padding: 16px;
+    vertical-align: middle;
+}
+
+.order-code-link {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-weight: 700;
+    color: var(--primary, #ff6b00);
+    background: rgba(255, 107, 0, 0.08);
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 107, 0, 0.2);
+    display: inline-block;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.order-code-link:hover {
+    background: rgba(255, 107, 0, 0.16);
+    color: var(--primary, #ff6b00);
+    transform: translateY(-1px);
+}
+
+.order-price {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--primary, #ff6b00);
+}
+
+/* Status & Payment Badges (Pill style with glowing dot) */
+.status-badge,
+.payment-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+/* Light mode badges */
+.status-delivered,
+.payment-paid {
+    background: #ecfdf5;
+    color: #059669;
+    border: 1px solid #a7f3d0;
+}
+.status-delivered .status-dot,
+.payment-paid .status-dot {
+    background: #10b981;
+}
+
+.status-shipping {
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+}
+.status-shipping .status-dot {
+    background: #3b82f6;
+}
+
+.status-confirmed {
+    background: #ecfeff;
+    color: #0891b2;
+    border: 1px solid #a5f3fc;
+}
+.status-confirmed .status-dot {
+    background: #06b6d4;
+}
+
+.status-pending,
+.payment-unpaid {
+    background: #fffbeb;
+    color: #d97706;
+    border: 1px solid #fde68a;
+}
+.status-pending .status-dot,
+.payment-unpaid .status-dot {
+    background: #f59e0b;
+}
+
+.status-cancelled {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+}
+.status-cancelled .status-dot {
+    background: #ef4444;
+}
+
+.payment-refunded {
+    background: #f3e8ff;
+    color: #7e22ce;
+    border: 1px solid #e9d5ff;
+}
+.payment-refunded .status-dot {
+    background: #a855f7;
+}
+
+/* Order Action Buttons */
+.btn-order-action {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+}
+
+.btn-order-view {
+    background: rgba(255, 107, 0, 0.08);
+    color: var(--primary, #ff6b00);
+    border: 1px solid rgba(255, 107, 0, 0.25);
+}
+.btn-order-view:hover {
+    background: var(--primary, #ff6b00);
+    color: #ffffff !important;
+    border-color: var(--primary, #ff6b00);
+    box-shadow: 0 4px 12px rgba(255, 107, 0, 0.3);
+}
+
+.btn-order-reorder {
+    background: rgba(16, 185, 129, 0.1);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.btn-order-reorder:hover {
+    background: #10b981;
+    color: #ffffff !important;
+    border-color: #10b981;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+/* Timeline step in order detail */
+.order-timeline-step {
+    background: #f8fafc;
+    border: 1px solid var(--gray-200, #e2e8f0);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    height: 100%;
+    transition: all 0.2s ease;
+}
+
+/* DARK MODE SPECIFIC OVERRIDES */
+[data-theme="dark"] .orders-card,
+[data-theme="dark"] .order-card,
+[data-bs-theme="dark"] .orders-card,
+[data-bs-theme="dark"] .order-card {
+    background: #111827 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
+}
+
+[data-theme="dark"] .orders-table,
+[data-bs-theme="dark"] .orders-table {
+    --bs-table-bg: transparent !important;
+    --bs-table-color: #cbd5e1 !important;
+}
+
+[data-theme="dark"] .orders-table thead th,
+[data-bs-theme="dark"] .orders-table thead th {
+    background: #090e17 !important;
+    color: #94a3b8 !important;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dark"] .orders-table tbody tr,
+[data-bs-theme="dark"] .orders-table tbody tr {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+[data-theme="dark"] .orders-table tbody tr:hover,
+[data-bs-theme="dark"] .orders-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.035) !important;
+}
+
+[data-theme="dark"] .orders-table td,
+[data-bs-theme="dark"] .orders-table td {
+    background: transparent !important;
+    color: #cbd5e1 !important;
+    border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+[data-theme="dark"] .order-code-link,
+[data-bs-theme="dark"] .order-code-link {
+    color: #ff8800 !important;
+    background: rgba(255, 107, 0, 0.12) !important;
+    border-color: rgba(255, 107, 0, 0.3) !important;
+}
+[data-theme="dark"] .order-code-link:hover,
+[data-bs-theme="dark"] .order-code-link:hover {
+    background: rgba(255, 107, 0, 0.22) !important;
+    box-shadow: 0 0 14px rgba(255, 107, 0, 0.35) !important;
+}
+
+[data-theme="dark"] .order-receiver-name,
+[data-bs-theme="dark"] .order-receiver-name {
+    color: #f1f5f9 !important;
+}
+
+[data-theme="dark"] .order-price,
+[data-bs-theme="dark"] .order-price {
+    color: #ff7a1a !important;
+    text-shadow: 0 0 10px rgba(255, 122, 26, 0.25);
+}
+
+/* Dark Mode Badges (Glassmorphism glow) */
+[data-theme="dark"] .status-delivered,
+[data-theme="dark"] .payment-paid,
+[data-bs-theme="dark"] .status-delivered,
+[data-bs-theme="dark"] .payment-paid {
+    background: rgba(16, 185, 129, 0.14) !important;
+    color: #34d399 !important;
+    border: 1px solid rgba(52, 211, 153, 0.28) !important;
+}
+[data-theme="dark"] .status-delivered .status-dot,
+[data-theme="dark"] .payment-paid .status-dot,
+[data-bs-theme="dark"] .status-delivered .status-dot,
+[data-bs-theme="dark"] .payment-paid .status-dot {
+    background: #34d399;
+    box-shadow: 0 0 6px rgba(52, 211, 153, 0.6);
+}
+
+[data-theme="dark"] .status-shipping,
+[data-bs-theme="dark"] .status-shipping {
+    background: rgba(59, 130, 246, 0.14) !important;
+    color: #60a5fa !important;
+    border: 1px solid rgba(96, 165, 250, 0.28) !important;
+}
+[data-theme="dark"] .status-shipping .status-dot,
+[data-bs-theme="dark"] .status-shipping .status-dot {
+    background: #60a5fa;
+    box-shadow: 0 0 6px rgba(96, 165, 250, 0.6);
+}
+
+[data-theme="dark"] .status-confirmed,
+[data-bs-theme="dark"] .status-confirmed {
+    background: rgba(6, 182, 212, 0.14) !important;
+    color: #22d3ee !important;
+    border: 1px solid rgba(34, 211, 238, 0.28) !important;
+}
+[data-theme="dark"] .status-confirmed .status-dot,
+[data-bs-theme="dark"] .status-confirmed .status-dot {
+    background: #22d3ee;
+    box-shadow: 0 0 6px rgba(34, 211, 238, 0.6);
+}
+
+[data-theme="dark"] .status-pending,
+[data-theme="dark"] .payment-unpaid,
+[data-bs-theme="dark"] .status-pending,
+[data-bs-theme="dark"] .payment-unpaid {
+    background: rgba(245, 158, 11, 0.14) !important;
+    color: #fbbf24 !important;
+    border: 1px solid rgba(251, 191, 36, 0.28) !important;
+}
+[data-theme="dark"] .status-pending .status-dot,
+[data-theme="dark"] .payment-unpaid .status-dot,
+[data-bs-theme="dark"] .status-pending .status-dot,
+[data-bs-theme="dark"] .payment-unpaid .status-dot {
+    background: #fbbf24;
+    box-shadow: 0 0 6px rgba(251, 191, 36, 0.6);
+}
+
+[data-theme="dark"] .status-cancelled,
+[data-bs-theme="dark"] .status-cancelled {
+    background: rgba(239, 68, 68, 0.14) !important;
+    color: #f87171 !important;
+    border: 1px solid rgba(248, 113, 113, 0.28) !important;
+}
+[data-theme="dark"] .status-cancelled .status-dot,
+[data-bs-theme="dark"] .status-cancelled .status-dot {
+    background: #f87171;
+    box-shadow: 0 0 6px rgba(248, 113, 113, 0.6);
+}
+
+[data-theme="dark"] .payment-refunded,
+[data-bs-theme="dark"] .payment-refunded {
+    background: rgba(168, 85, 247, 0.14) !important;
+    color: #c084fc !important;
+    border: 1px solid rgba(192, 132, 252, 0.28) !important;
+}
+[data-theme="dark"] .payment-refunded .status-dot,
+[data-bs-theme="dark"] .payment-refunded .status-dot {
+    background: #c084fc;
+    box-shadow: 0 0 6px rgba(192, 132, 252, 0.6);
+}
+
+/* Dark Mode Action Buttons */
+[data-theme="dark"] .btn-order-view,
+[data-bs-theme="dark"] .btn-order-view {
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #cbd5e1 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}
+[data-theme="dark"] .btn-order-view:hover,
+[data-bs-theme="dark"] .btn-order-view:hover {
+    background: rgba(255, 107, 0, 0.18) !important;
+    color: #ff8800 !important;
+    border-color: rgba(255, 107, 0, 0.45) !important;
+    box-shadow: 0 0 12px rgba(255, 107, 0, 0.3) !important;
+}
+
+[data-theme="dark"] .btn-order-reorder,
+[data-bs-theme="dark"] .btn-order-reorder {
+    background: rgba(16, 185, 129, 0.15) !important;
+    color: #34d399 !important;
+    border-color: rgba(52, 211, 153, 0.35) !important;
+}
+[data-theme="dark"] .btn-order-reorder:hover,
+[data-bs-theme="dark"] .btn-order-reorder:hover {
+    background: #10b981 !important;
+    color: #ffffff !important;
+    border-color: #10b981 !important;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.4) !important;
+}
+
+/* Order Detail Timeline Step Dark Mode */
+[data-theme="dark"] .order-timeline-step,
+[data-bs-theme="dark"] .order-timeline-step {
+    background: #0d1322 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+    color: #cbd5e1 !important;
+}
+
+[data-theme="dark"] .order-timeline-step.active-step,
+[data-bs-theme="dark"] .order-timeline-step.active-step {
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 12px rgba(255, 107, 0, 0.2) !important;
+}
+
+/* Order Total Badge */
+.order-total-badge {
+    background: rgba(255, 107, 0, 0.12);
+    color: var(--primary);
+    border: 1px solid rgba(255, 107, 0, 0.25);
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+[data-theme="dark"] .order-total-badge,
+[data-bs-theme="dark"] .order-total-badge {
+    background: rgba(255, 107, 0, 0.15) !important;
+    color: #ff8800 !important;
+    border-color: rgba(255, 107, 0, 0.35) !important;
+}
+
+/* Review Modal Dark Mode Support */
+[data-theme="dark"] #reviewModal .modal-content,
+[data-bs-theme="dark"] #reviewModal .modal-content {
+    background: #111827 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7) !important;
+    color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] #reviewModal .modal-body,
+[data-bs-theme="dark"] #reviewModal .modal-body {
+    background: #111827 !important;
+}
+
+[data-theme="dark"] #reviewModal .modal-footer,
+[data-bs-theme="dark"] #reviewModal .modal-footer {
+    background: #0d1322 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-theme="dark"] #reviewModal .product-review-preview,
+[data-bs-theme="dark"] #reviewModal .product-review-preview {
+    background: rgba(255, 107, 0, 0.08) !important;
+    border-color: rgba(255, 107, 0, 0.25) !important;
+}
+
+[data-theme="dark"] #reviewModal .product-review-preview #reviewProductName,
+[data-bs-theme="dark"] #reviewModal .product-review-preview #reviewProductName {
+    color: #f8fafc !important;
+}
+
+[data-theme="dark"] #reviewModal textarea,
+[data-bs-theme="dark"] #reviewModal textarea {
+    background: #0b0f19 !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme="dark"] #reviewModal .review-upload-area,
+[data-bs-theme="dark"] #reviewModal .review-upload-area {
+    background: rgba(255, 255, 255, 0.02) !important;
+    border-color: rgba(255, 107, 0, 0.4) !important;
+}
+
+[data-theme="dark"] #reviewModal .review-upload-area:hover,
+[data-bs-theme="dark"] #reviewModal .review-upload-area:hover {
+    background: rgba(255, 107, 0, 0.08) !important;
 }

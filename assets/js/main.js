@@ -507,10 +507,12 @@ function renderStars(rating, size = '14px') {
     const savedTheme = localStorage.getItem('wink-theme');
     if (savedTheme === 'dark') {
         document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.setAttribute('data-bs-theme', 'dark');
     } else if (!savedTheme) {
         // Optionally detect system preference
         if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
             document.documentElement.setAttribute('data-theme', 'dark');
+            document.documentElement.setAttribute('data-bs-theme', 'dark');
             localStorage.setItem('wink-theme', 'dark');
         }
     }
@@ -552,9 +554,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (currentTheme === 'dark') {
                 html.removeAttribute('data-theme');
+                html.removeAttribute('data-bs-theme');
                 localStorage.setItem('wink-theme', 'light');
             } else {
                 html.setAttribute('data-theme', 'dark');
+                html.setAttribute('data-bs-theme', 'dark');
                 localStorage.setItem('wink-theme', 'dark');
             }
         });
@@ -568,8 +572,10 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!manualPref) {
                 if (e.matches) {
                     document.documentElement.setAttribute('data-theme', 'dark');
+                    document.documentElement.setAttribute('data-bs-theme', 'dark');
                 } else {
                     document.documentElement.removeAttribute('data-theme');
+                    document.documentElement.removeAttribute('data-bs-theme');
                 }
             }
         });

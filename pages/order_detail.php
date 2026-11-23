@@ -44,22 +44,23 @@ $extraCSS = ['product.css'];
 include dirname(__DIR__) . '/includes/header.php';
 ?>
 
-<section class="section-padding" style="padding-top: 30px;">
+<section class="section-padding" style="padding-top: 30px; padding-bottom: 50px;">
     <div class="container">
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
             <div class="d-flex align-items-center gap-3">
-                <a href="<?php echo url('pages/orders.php'); ?>" class="btn btn-sm btn-outline-secondary">
+                <a href="<?php echo url('pages/orders.php'); ?>" class="btn-order-action btn-order-view">
                     <i class="fas fa-arrow-left me-1"></i>Đơn hàng
                 </a>
-                <h4 class="fw-bold mb-0"><i class="fas fa-file-invoice me-2"></i>Chi tiết đơn hàng <?php echo e($order['order_code']); ?></h4>
+                <h4 class="fw-bold mb-0"><i class="fas fa-file-invoice me-2" style="color:var(--primary);"></i>Chi tiết đơn hàng <?php echo e($order['order_code']); ?></h4>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <span class="badge <?php echo getOrderStatusBadge($order['status']); ?> fs-6">
+                <span class="status-badge status-<?php echo e($order['status']); ?> fs-6">
+                    <span class="status-dot"></span>
                     <?php echo getOrderStatusText($order['status']); ?>
                 </span>
                 <?php if (in_array($order['status'], ['cancelled', 'delivered'])): ?>
                 <button type="button" 
-                        class="btn btn-sm btn-success fw-bold text-white btn-reorder" 
+                        class="btn-order-action btn-order-reorder btn-reorder fw-bold" 
                         onclick="reorder(<?php echo $order['id']; ?>, this)">
                     <i class="fas fa-redo me-1"></i>Đặt lại
                 </button>
@@ -70,59 +71,60 @@ include dirname(__DIR__) . '/includes/header.php';
         <div class="row g-4">
             <!-- Order Info -->
             <div class="col-lg-8">
-                <div class="bg-white rounded-3 shadow-sm p-4 mb-4">
-                    <h6 class="fw-bold mb-3"><i class="fas fa-info-circle me-2"></i>Thông tin đơn hàng</h6>
+                <div class="order-card p-4 mb-4">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-info-circle me-2" style="color:var(--primary);"></i>Thông tin đơn hàng</h6>
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <small class="text-muted">Mã đơn hàng:</small>
-                            <div class="fw-bold"><?php echo e($order['order_code']); ?></div>
+                            <small class="text-muted d-block mb-1">Mã đơn hàng:</small>
+                            <span class="order-code-link"><?php echo e($order['order_code']); ?></span>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <small class="text-muted">Ngày đặt:</small>
-                            <div><?php echo formatDate($order['created_at'], 'd/m/Y H:i'); ?></div>
+                            <small class="text-muted d-block mb-1">Ngày đặt:</small>
+                            <div class="fw-medium"><?php echo formatDate($order['created_at'], 'd/m/Y H:i'); ?></div>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <small class="text-muted">Phương thức thanh toán:</small>
-                            <div><?php echo getPaymentMethodText($order['payment_method']); ?></div>
+                            <small class="text-muted d-block mb-1">Phương thức thanh toán:</small>
+                            <div class="fw-medium"><?php echo getPaymentMethodText($order['payment_method']); ?></div>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <small class="text-muted">Trạng thái thanh toán:</small>
+                            <small class="text-muted d-block mb-1">Trạng thái thanh toán:</small>
                             <div>
-                                <span class="badge <?php echo $order['payment_status'] === 'paid' ? 'bg-success' : 'bg-warning text-dark'; ?>">
+                                <span class="payment-badge payment-<?php echo e($order['payment_status']); ?>">
+                                    <span class="status-dot"></span>
                                     <?php echo getPaymentStatusText($order['payment_status']); ?>
                                 </span>
                             </div>
                         </div>
                     </div>
-                    <hr class="my-3">
+                    <hr class="my-3 opacity-25">
                     <h6 class="fw-bold mb-3 text-secondary" style="font-size:14px;"><i class="fas fa-history me-2"></i>Mốc thời gian xử lý đơn hàng</h6>
                     <div class="row g-2">
                         <div class="col-sm-6 col-md-3">
-                            <div class="p-2 rounded border bg-light text-center h-100">
+                            <div class="order-timeline-step active-step">
                                 <small class="text-muted d-block mb-1" style="font-size:12px;"><i class="fas fa-clock text-warning me-1"></i>Đặt hàng lúc</small>
                                 <div class="fw-bold" style="font-size:13px;"><?php echo formatDate($order['created_at'], 'd/m/Y H:i'); ?></div>
                             </div>
                         </div>
                         <div class="col-sm-6 col-md-3">
-                            <div class="p-2 rounded border <?php echo !empty($order['confirmed_at']) ? 'bg-light border-primary' : 'bg-light text-muted'; ?> text-center h-100">
+                            <div class="order-timeline-step <?php echo !empty($order['confirmed_at']) ? 'active-step border-primary' : 'text-muted'; ?>">
                                 <small class="text-muted d-block mb-1" style="font-size:12px;"><i class="fas fa-check-circle text-primary me-1"></i>Đã xác nhận lúc</small>
                                 <div class="fw-bold" style="font-size:13px;"><?php echo !empty($order['confirmed_at']) ? formatDate($order['confirmed_at'], 'd/m/Y H:i') : '—'; ?></div>
                             </div>
                         </div>
                         <div class="col-sm-6 col-md-3">
-                            <div class="p-2 rounded border <?php echo !empty($order['shipping_at']) ? 'bg-light border-info' : 'bg-light text-muted'; ?> text-center h-100">
+                            <div class="order-timeline-step <?php echo !empty($order['shipping_at']) ? 'active-step border-info' : 'text-muted'; ?>">
                                 <small class="text-muted d-block mb-1" style="font-size:12px;"><i class="fas fa-truck text-info me-1"></i>Đang giao lúc</small>
                                 <div class="fw-bold" style="font-size:13px;"><?php echo !empty($order['shipping_at']) ? formatDate($order['shipping_at'], 'd/m/Y H:i') : '—'; ?></div>
                             </div>
                         </div>
                         <div class="col-sm-6 col-md-3">
                             <?php if ($order['status'] === 'cancelled'): ?>
-                            <div class="p-2 rounded border bg-light border-danger text-center h-100">
+                            <div class="order-timeline-step active-step border-danger">
                                 <small class="text-muted d-block mb-1" style="font-size:12px;"><i class="fas fa-times-circle text-danger me-1"></i>Đã hủy lúc</small>
                                 <div class="fw-bold text-danger" style="font-size:13px;"><?php echo !empty($order['cancelled_at']) ? formatDate($order['cancelled_at'], 'd/m/Y H:i') : '—'; ?></div>
                             </div>
                             <?php else: ?>
-                            <div class="p-2 rounded border <?php echo !empty($order['delivered_at']) ? 'bg-light border-success' : 'bg-light text-muted'; ?> text-center h-100">
+                            <div class="order-timeline-step <?php echo !empty($order['delivered_at']) ? 'active-step border-success' : 'text-muted'; ?>">
                                 <small class="text-muted d-block mb-1" style="font-size:12px;"><i class="fas fa-box-open text-success me-1"></i>Đã giao lúc</small>
                                 <div class="fw-bold <?php echo !empty($order['delivered_at']) ? 'text-success' : ''; ?>" style="font-size:13px;"><?php echo !empty($order['delivered_at']) ? formatDate($order['delivered_at'], 'd/m/Y H:i') : '—'; ?></div>
                             </div>
@@ -132,34 +134,34 @@ include dirname(__DIR__) . '/includes/header.php';
                 </div>
                 
                 <!-- Shipping Info -->
-                <div class="bg-white rounded-3 shadow-sm p-4 mb-4">
-                    <h6 class="fw-bold mb-3"><i class="fas fa-truck me-2"></i>Thông tin giao hàng</h6>
+                <div class="order-card p-4 mb-4">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-truck me-2" style="color:var(--primary);"></i>Thông tin giao hàng</h6>
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <small class="text-muted">Người nhận:</small>
+                            <small class="text-muted d-block mb-1">Người nhận:</small>
                             <div class="fw-bold"><?php echo e($order['receiver_name']); ?></div>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <small class="text-muted">Số điện thoại:</small>
-                            <div><?php echo e($order['receiver_phone']); ?></div>
+                            <small class="text-muted d-block mb-1">Số điện thoại:</small>
+                            <div><i class="fas fa-phone-alt me-1 opacity-50" style="font-size:11px;"></i><?php echo e($order['receiver_phone']); ?></div>
                         </div>
                         <div class="col-12 mb-3">
-                            <small class="text-muted">Địa chỉ:</small>
-                            <div><?php echo e($order['receiver_address']); ?></div>
-                            <div class="text-muted"><?php echo e($order['receiver_ward'] . ', ' . $order['receiver_province']); ?></div>
+                            <small class="text-muted d-block mb-1">Địa chỉ:</small>
+                            <div class="fw-medium"><?php echo e($order['receiver_address']); ?></div>
+                            <div class="text-muted small mt-1"><?php echo e($order['receiver_ward'] . ', ' . $order['receiver_province']); ?></div>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <small class="text-muted">Phương thức vận chuyển:</small>
-                            <div><?php echo $order['shipping_method'] === 'express' ? 'Giao hàng hỏa tốc' : 'Giao hàng tiêu chuẩn'; ?></div>
+                            <small class="text-muted d-block mb-1">Phương thức vận chuyển:</small>
+                            <div><?php echo $order['shipping_method'] === 'express' ? '<span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25"><i class="fas fa-bolt me-1"></i>Giao hàng hỏa tốc</span>' : '<span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25"><i class="fas fa-box me-1"></i>Giao hàng tiêu chuẩn</span>'; ?></div>
                         </div>
                     </div>
                 </div>
                 
                 <!-- Order Items -->
-                <div class="bg-white rounded-3 shadow-sm p-4">
-                    <h6 class="fw-bold mb-3"><i class="fas fa-shopping-bag me-2"></i>Sản phẩm đã đặt</h6>
+                <div class="order-card p-4">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-shopping-bag me-2" style="color:var(--primary);"></i>Sản phẩm đã đặt</h6>
                     <div class="table-responsive">
-                        <table class="table table-hover mb-0">
+                        <table class="table table-hover align-middle mb-0 orders-table">
                             <thead>
                                 <tr>
                                     <th>Sản phẩm</th>
@@ -178,25 +180,27 @@ include dirname(__DIR__) . '/includes/header.php';
                                         <div class="d-flex align-items-center gap-3">
                                             <a href="<?php echo url('pages/product_detail.php?slug=' . e($item['product_slug'] ?? '')); ?>">
                                                 <img src="<?php echo !empty($item['product_image']) ? PRODUCT_UPLOAD_URL . '/' . e($item['product_image']) : asset('images/default/no-product.png'); ?>" 
-                                                     style="width:60px;height:60px;object-fit:cover;border-radius:8px;">
+                                                     style="width:60px;height:60px;object-fit:cover;border-radius:10px;border:1px solid rgba(255,255,255,0.08);">
                                             </a>
                                             <div>
-                                                <div class="fw-bold"><?php echo e($item['product_name']); ?></div>
-                                                <small class="text-muted">Size: <?php echo e($item['size']); ?> | Màu: <?php echo e($item['color']); ?></small>
+                                                <a href="<?php echo url('pages/product_detail.php?slug=' . e($item['product_slug'] ?? '')); ?>" class="fw-bold text-decoration-none" style="color:inherit;">
+                                                    <?php echo e($item['product_name']); ?>
+                                                </a>
+                                                <div class="small text-muted mt-1">Size: <?php echo e($item['size']); ?> | Màu: <?php echo e($item['color']); ?></div>
                                             </div>
                                         </div>
                                     </td>
                                     <td><?php echo formatPrice($item['price']); ?></td>
-                                    <td><?php echo $item['quantity']; ?></td>
-                                    <td class="fw-bold"><?php echo formatPrice($item['subtotal']); ?></td>
+                                    <td><span class="badge bg-secondary bg-opacity-25 px-2 py-1">x<?php echo $item['quantity']; ?></span></td>
+                                    <td class="fw-bold order-price"><?php echo formatPrice($item['subtotal']); ?></td>
                                     <?php if ($order['status'] === 'delivered'): ?>
                                     <td class="text-center">
                                         <?php if ($item['is_reviewed']): ?>
-                                            <span class="badge bg-success"><i class="fas fa-check me-1"></i>Đã đánh giá</span>
+                                            <span class="status-badge status-delivered"><span class="status-dot"></span>Đã đánh giá</span>
                                         <?php else: ?>
-                                            <button class="btn btn-sm btn-warning fw-bold"
+                                            <button class="btn btn-sm btn-warning fw-bold text-dark"
                                                     onclick="openReviewModal(<?php echo $item['id']; ?>, '<?php echo e($item['product_name']); ?>', '<?php echo !empty($item['product_image']) ? PRODUCT_UPLOAD_URL . '/' . e($item['product_image']) : asset('images/default/no-product.png'); ?>')"
-                                                    style="font-size:12px;">
+                                                    style="font-size:12px;border-radius:8px;">
                                                 <i class="fas fa-star me-1"></i>Viết đánh giá
                                             </button>
                                         <?php endif; ?>
@@ -212,51 +216,51 @@ include dirname(__DIR__) . '/includes/header.php';
             
             <!-- Order Summary -->
             <div class="col-lg-4">
-                <div class="bg-white rounded-3 shadow-sm p-4" style="position:sticky;top:90px;">
-                    <h6 class="fw-bold mb-3"><i class="fas fa-calculator me-2"></i>Tóm tắt đơn hàng</h6>
+                <div class="order-card p-4" style="position:sticky;top:90px;">
+                    <h6 class="fw-bold mb-3"><i class="fas fa-calculator me-2" style="color:var(--primary);"></i>Tóm tắt đơn hàng</h6>
                     <div class="d-flex justify-content-between mb-2">
-                        <span>Tạm tính:</span>
-                        <span><?php echo formatPrice($order['subtotal']); ?></span>
+                        <span class="text-muted">Tạm tính:</span>
+                        <span class="fw-medium"><?php echo formatPrice($order['subtotal']); ?></span>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
-                        <span>Phí vận chuyển:</span>
-                        <span><?php echo formatPrice($order['shipping_fee']); ?></span>
+                        <span class="text-muted">Phí vận chuyển:</span>
+                        <span class="fw-medium"><?php echo formatPrice($order['shipping_fee']); ?></span>
                     </div>
                     <?php if ($order['discount_amount'] > 0): ?>
                     <div class="d-flex justify-content-between mb-2 text-success">
                         <span>Giảm giá:</span>
-                        <span>-<?php echo formatPrice($order['discount_amount']); ?></span>
+                        <span class="fw-bold">-<?php echo formatPrice($order['discount_amount']); ?></span>
                     </div>
                     <?php endif; ?>
                     <?php if (!empty($order['voucher_code'])): ?>
                     <div class="d-flex justify-content-between mb-2 text-muted">
                         <small>Mã voucher:</small>
-                        <small><?php echo e($order['voucher_code']); ?></small>
+                        <span class="badge bg-primary bg-opacity-15 text-primary border border-primary border-opacity-25"><?php echo e($order['voucher_code']); ?></span>
                     </div>
                     <?php endif; ?>
-                    <hr>
-                    <div class="d-flex justify-content-between mb-3">
-                        <strong>Tổng cộng:</strong>
-                        <strong style="color:var(--primary);font-size:20px;"><?php echo formatPrice($order['total_amount']); ?></strong>
+                    <hr class="opacity-25">
+                    <div class="d-flex justify-content-between mb-3 align-items-center">
+                        <strong style="font-size:16px;">Tổng cộng:</strong>
+                        <strong class="order-price" style="font-size:22px;"><?php echo formatPrice($order['total_amount']); ?></strong>
                     </div>
                     
                     <?php if (!empty($order['note'])): ?>
-                    <div class="mt-3 pt-3" style="border-top:1px solid var(--gray-200);">
-                        <small class="text-muted">Ghi chú:</small>
-                        <div class="mt-1"><?php echo nl2br(e($order['note'])); ?></div>
+                    <div class="mt-3 pt-3 border-top opacity-75">
+                        <small class="text-muted d-block mb-1">Ghi chú đơn hàng:</small>
+                        <div class="small p-2 rounded bg-light bg-opacity-50"><?php echo nl2br(e($order['note'])); ?></div>
                     </div>
                     <?php endif; ?>
                     
                     <?php if ($order['status'] === 'pending'): ?>
                     <a href="javascript:void(0)" onclick="if(confirm('Bạn có chắc chắn muốn hủy đơn hàng này?')) cancelOrder(<?php echo $order['id']; ?>)" 
-                       class="btn btn-outline-danger w-100 mt-3">
+                       class="btn btn-outline-danger w-100 mt-3" style="border-radius:10px;">
                         <i class="fas fa-times me-1"></i>Hủy đơn hàng
                     </a>
                     <?php endif; ?>
 
                     <?php if (in_array($order['status'], ['cancelled', 'delivered'])): ?>
                     <button type="button" 
-                            class="btn btn-success w-100 mt-3 fw-bold text-white btn-reorder" 
+                            class="btn btn-order-action btn-order-reorder btn-reorder w-100 mt-3 justify-content-center py-2" 
                             onclick="reorder(<?php echo $order['id']; ?>, this)">
                         <i class="fas fa-redo me-1"></i>Đặt lại đơn hàng này
                     </button>
@@ -264,12 +268,12 @@ include dirname(__DIR__) . '/includes/header.php';
 
                     <?php if ($order['payment_status'] === 'unpaid' && $order['status'] === 'pending' && in_array($order['payment_method'], ['vnpay'])): ?>
                     <a href="<?php echo url('payment/' . $order['payment_method'] . '_create.php?order_id=' . $order['id']); ?>" 
-                       class="btn btn-warning w-100 mt-2 fw-bold">
-                        <i class="fas fa-redo me-1"></i>Thanh toán lại
+                       class="btn btn-warning w-100 mt-2 fw-bold" style="border-radius:10px;">
+                        <i class="fas fa-credit-card me-1"></i>Thanh toán lại qua VNPay
                     </a>
                     <?php endif; ?>
 
-                    <a href="<?php echo url('pages/products.php'); ?>" class="btn-wink-outline w-100 justify-content-center mt-2">
+                    <a href="<?php echo url('pages/products.php'); ?>" class="btn-wink-outline w-100 justify-content-center mt-2" style="border-radius:10px;">
                         <i class="fas fa-shopping-bag me-1"></i>Tiếp tục mua sắm
                     </a>
                 </div>
@@ -292,7 +296,7 @@ include dirname(__DIR__) . '/includes/header.php';
             </div>
             <div class="modal-body p-4">
                 <!-- Product preview -->
-                <div class="d-flex align-items-center gap-3 mb-4 p-3" style="background:#fff8f3;border-radius:12px;border:1px solid #ffe0cc;">
+                <div class="product-review-preview d-flex align-items-center gap-3 mb-4 p-3" style="background:#fff8f3;border-radius:12px;border:1px solid #ffe0cc;">
                     <img id="reviewProductImg" src="" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:10px;">
                     <div>
                         <div class="fw-bold" id="reviewProductName" style="color:#1a1a2e;"></div>
