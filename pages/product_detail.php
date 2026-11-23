@@ -454,9 +454,10 @@ function buyNow() {
         return;
     }
     const qty = parseInt(document.getElementById('qtyInput').value);
-    addToCart(<?php echo $product['id']; ?>, parseInt(selectedVariantId), qty);
-    window.location.href = '<?php echo url('pages/checkout.php'); ?>';
-
+    // Chờ thêm vào giỏ thành công (đã kiểm tra tồn kho) rồi mới chuyển trang thanh toán
+    addToCart(<?php echo $product['id']; ?>, parseInt(selectedVariantId), qty, false).then(ok => {
+        if (ok) window.location.href = '<?php echo url('pages/checkout.php'); ?>';
+    });
 }
 </script>
 

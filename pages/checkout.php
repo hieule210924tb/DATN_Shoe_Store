@@ -15,21 +15,16 @@ if (!$cart) {
     redirect(url('pages/products.php'));
 }
 
-$stmt = $pdo->prepare('
-    SELECT ci.*, p.name, p.slug, pv.size, pv.color, pv.stock_quantity,
-           p.thumbnail as image_path
-    FROM cart_items ci
-    INNER JOIN products p ON ci.product_id = p.id
-    INNER JOIN product_variants pv ON ci.variant_id = pv.id
-    WHERE ci.cart_id = ?
-');
-$stmt->execute([$cart['id']]);
-$cartItems = $stmt->fetchAll();
+// Lấy giỏ hàng kèm tồn kho THỰC TẾ của từng biến thể (size + màu)
+$cartItems = fetchCartItemsWithStock($pdo, (int) $cart['id']);
 
 if (empty($cartItems)) {
     setFlashMessage('warning', 'Giỏ hàng trống.');
     redirect(url('pages/products.php'));
 }
+
+// Danh sách sản phẩm hết hàng / không đủ số lượng (hiển thị + chặn đặt hàng)
+$stockIssues = collectCartStockIssues($cartItems);
 
 $subtotal = 0;
 foreach ($cartItems as $item) {
@@ -114,15 +109,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($totalAmount < 0)
         $totalAmount = 0;
 
+    // Chặn đặt hàng ngay nếu tồn kho hiện tại không đáp ứng
+    if (!empty($stockIssues)) {
+        $errors['stock'] = $stockIssues;
+    }
+
     if (empty($errors)) {
         try {
             $pdo->beginTransaction();
+
+            $locked = lockCartForOrder($pdo, (int) $cart['id']);
+
+            if (empty($locked['items']) && empty($locked['issues'])) {
+                throw new CartStockException(['Giỏ hàng của bạn đang trống.']);
+            }
+            if (!empty($locked['issues'])) {
+                throw new CartStockException($locked['issues']);
+            }
+
+            // Giỏ hàng có thể đã thay đổi (tab khác) sau khi tải trang → yêu cầu kiểm tra lại
+            $lockedSubtotal = 0;
+            foreach ($locked['items'] as $li) {
+                $lockedSubtotal += $li['price'] * $li['quantity'];
+            }
+            if ((float) $lockedSubtotal !== (float) $subtotal || count($locked['items']) !== count($cartItems)) {
+                throw new CartStockException(['Giỏ hàng của bạn vừa thay đổi. Vui lòng kiểm tra lại đơn hàng trước khi đặt.']);
+            }
+
+            // Dùng dữ liệu đã khóa để tạo đơn
+            $cartItems = $locked['items'];
 
             // Tạo đơn hàng
             $orderCode = generateOrderCode();
 
             // VNPay → pending/unpaid cho đến khi gateway xác nhận
-// COD → pending/unpaid, xác nhận thủ công
+            // COD → pending/unpaid, xác nhận thủ công
             // COD → pending/unpaid, xác nhận thủ công
             $initialStatus = 'pending';
             $initialPaymentStatus = 'unpaid';
@@ -156,40 +177,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $orderId = $pdo->lastInsertId();
 
-            // Thêm order items
+            // Thêm order items + trừ tồn kho (cùng transaction)
+            $stmtItem = $pdo->prepare('
+                INSERT INTO order_items (order_id, product_id, variant_id, product_name, product_image, size, color, quantity, price, subtotal)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ');
+            $stmtSold = $pdo->prepare('UPDATE products SET total_sold = total_sold + ? WHERE id = ?');
+
             foreach ($cartItems as $item) {
-                $pdo->prepare('
-                    INSERT INTO order_items (order_id, product_id, variant_id, product_name, size, color, quantity, price)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                ')->execute([
+                $qty = (int) $item['quantity'];
+
+                $stmtItem->execute([
                     $orderId, $item['product_id'], $item['variant_id'],
-                    $item['name'], $item['size'], $item['color'],
-                    $item['quantity'], $item['price']
+                    $item['name'], $item['image_path'] ?? null, $item['size'], $item['color'],
+                    $qty, $item['price'], $item['price'] * $qty
                 ]);
 
-                // Giảm tồn kho & cập nhật trạng thái tự động
-                $pdo->prepare('
-                    UPDATE product_variants
-                    SET stock_quantity = GREATEST(0, stock_quantity - ?),
-                        status = CASE
-                            WHEN GREATEST(0, stock_quantity - ?) = 0    THEN "out_of_stock"
-                            WHEN GREATEST(0, stock_quantity - ?) <= 5   THEN "low_stock"
-                            ELSE "in_stock"
-                        END
-                    WHERE id = ?
-                ')->execute([$item['quantity'], $item['quantity'], $item['quantity'], $item['variant_id']]);
+                // Trừ tồn kho có điều kiện (stock_quantity >= qty) – lớp bảo vệ thứ 2
+                if (!decreaseVariantStock($pdo, (int) $item['variant_id'], $qty)) {
+                    throw new CartStockException([
+                        'Sản phẩm "' . $item['name'] . '" (Size ' . $item['size'] . ', Màu ' . $item['color'] . ') không đủ số lượng.'
+                    ]);
+                }
 
                 // Tăng số lượng đã bán
-                $pdo
-                    ->prepare('UPDATE products SET total_sold = total_sold + ? WHERE id = ?')
-                    ->execute([$item['quantity'], $item['product_id']]);
+                $stmtSold->execute([$qty, $item['product_id']]);
             }
 
-            // Cập nhật voucher
+            // Cập nhật voucher (chỉ khi còn lượt sử dụng)
             if ($appliedVoucher) {
-                $pdo
-                    ->prepare('UPDATE vouchers SET used_count = used_count + 1 WHERE id = ?')
-                    ->execute([$appliedVoucher['id']]);
+                $stmtVoucher = $pdo->prepare('
+                    UPDATE vouchers SET used_count = used_count + 1
+                    WHERE id = ? AND (usage_limit = 0 OR used_count < usage_limit)
+                ');
+                $stmtVoucher->execute([$appliedVoucher['id']]);
+                if ($stmtVoucher->rowCount() !== 1) {
+                    throw new RuntimeException('Mã giảm giá đã hết lượt sử dụng');
+                }
             }
 
             // Xóa giỏ hàng
@@ -204,9 +228,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 setFlashMessage('success', "Đặt hàng thành công! Mã đơn hàng: $orderCode. Chúng tôi sẽ xác nhận sớm nhất.");
                 redirect(url('pages/order_detail.php?id=' . $orderId));
             }
+        } catch (CartStockException $ex) {
+            // Không đủ hàng → hủy toàn bộ: không tạo đơn, không trừ kho
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $errors['stock'] = $ex->getIssues();
         } catch (Exception $ex) {
-            $pdo->rollBack();
-            $errors['general'] = 'Có lỗi xảy ra: ' . $ex->getMessage() . '. Vui lòng thử lại.';
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if (isLockContentionError($ex)) {
+                $errors['general'] = 'Hệ thống đang xử lý nhiều đơn hàng cho sản phẩm này. Vui lòng thử lại sau giây lát.';
+            } else {
+                error_log('[checkout] ' . $ex->getMessage());
+                $errors['general'] = 'Có lỗi xảy ra: ' . $ex->getMessage() . '. Vui lòng thử lại.';
+            }
+        }
+
+        // Đặt hàng thất bại → tải lại giỏ hàng với tồn kho mới nhất để hiển thị
+        if (!empty($errors)) {
+            $cartItems = fetchCartItemsWithStock($pdo, (int) $cart['id']);
+            $stockIssues = collectCartStockIssues($cartItems);
+            if (empty($cartItems)) {
+                setFlashMessage('warning', 'Giỏ hàng trống.');
+                redirect(url('pages/products.php'));
+            }
         }
     }
 }
@@ -222,6 +269,23 @@ include dirname(__DIR__) . '/includes/header.php';
         
         <?php if (!empty($errors['general'])): ?>
             <div class="alert alert-danger"><?php echo e($errors['general']); ?></div>
+        <?php endif; ?>
+
+        <?php $stockAlert = !empty($errors['stock']) ? $errors['stock'] : $stockIssues; ?>
+        <?php if (!empty($stockAlert)): ?>
+            <div class="alert alert-danger" id="stock-alert">
+                <strong><i class="fas fa-exclamation-triangle me-1"></i>
+                    <?php echo !empty($errors['stock']) ? 'Đặt hàng không thành công – một số sản phẩm không đủ số lượng:' : 'Không thể đặt hàng – một số sản phẩm không đủ số lượng:'; ?>
+                </strong>
+                <ul class="mb-2 mt-2">
+                    <?php foreach (array_unique($stockAlert) as $msg): ?>
+                        <li><?php echo e($msg); ?></li>
+                    <?php endforeach; ?>
+                </ul>
+                <a href="<?php echo url('pages/cart.php'); ?>" class="btn btn-sm btn-outline-danger">
+                    <i class="fas fa-shopping-cart me-1"></i> Quay lại giỏ hàng để điều chỉnh
+                </a>
+            </div>
         <?php endif; ?>
         
         <form method="POST">
@@ -359,6 +423,11 @@ include dirname(__DIR__) . '/includes/header.php';
                             <div class="flex-grow-1">
                                 <div class="fw-semibold" style="font-size:13px;"><?php echo e(mb_substr($item['name'], 0, 40)); ?></div>
                                 <small class="text-muted"><?php echo e($item['size']); ?> / <?php echo e($item['color']); ?> x<?php echo $item['quantity']; ?></small>
+                                <?php if ($item['stock_status'] === CART_STOCK_OUT || $item['stock_status'] === CART_STOCK_UNAVAILABLE): ?>
+                                    <div><span class="badge bg-danger">Hết hàng</span></div>
+                                <?php elseif ($item['stock_status'] === CART_STOCK_INSUFFICIENT): ?>
+                                    <div><span class="badge bg-warning text-dark">Chỉ còn <?php echo (int) $item['available_qty']; ?> sản phẩm</span></div>
+                                <?php endif; ?>
                             </div>
                             <div class="fw-bold" style="color:var(--primary);font-size:14px;white-space:nowrap;"><?php echo formatPrice($item['price'] * $item['quantity']); ?></div>
                         </div>
@@ -398,9 +467,14 @@ include dirname(__DIR__) . '/includes/header.php';
                             <strong id="total-display" style="color:var(--primary);font-size:22px;"><?php echo formatPrice($subtotal + $shippingFee - $voucherDiscount); ?></strong>
                         </div>
                         
-                        <button id="checkout-submit" type="submit" class="btn-wink w-100 justify-content-center" style="padding:14px;">
+                        <button id="checkout-submit" type="submit" class="btn-wink w-100 justify-content-center"
+                                style="padding:14px;<?php echo !empty($stockIssues) ? 'opacity:.6;cursor:not-allowed;' : ''; ?>"
+                                <?php echo !empty($stockIssues) ? 'disabled' : ''; ?>>
                             <i class="fas fa-check-circle me-1"></i> Đặt hàng
                         </button>
+                        <?php if (!empty($stockIssues)): ?>
+                            <small class="text-danger d-block mt-2 text-center">Vui lòng điều chỉnh giỏ hàng trước khi đặt hàng.</small>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>

@@ -79,35 +79,38 @@ if ($vnp_ResponseCode === '00') {
     // ❌ Thất bại / Huỷ → rollback đơn hàng + hoàn kho
     $pdo->beginTransaction();
     try {
-        $pdo->prepare("UPDATE orders SET status = 'cancelled', updated_at = NOW() WHERE id = ?")
-            ->execute([$order['id']]);
+        // Khóa đơn hàng; nếu đã huỷ trước đó (reload trang return) thì không hoàn kho lần nữa
+        $lockStmt = $pdo->prepare("SELECT status, payment_status FROM orders WHERE id = ? FOR UPDATE");
+        $lockStmt->execute([$order['id']]);
+        $current = $lockStmt->fetch();
 
-        $items = $pdo->prepare("SELECT * FROM order_items WHERE order_id = ?");
-        $items->execute([$order['id']]);
-        foreach ($items->fetchAll() as $item) {
-            $pdo->prepare("
-                UPDATE product_variants
-                SET stock_quantity = stock_quantity + ?,
-                    status = CASE
-                        WHEN stock_quantity + ? > 5 THEN 'in_stock'
-                        WHEN stock_quantity + ? > 0 THEN 'low_stock'
-                        ELSE 'out_of_stock'
-                    END
-                WHERE id = ?
-            ")->execute([$item['quantity'], $item['quantity'], $item['quantity'], $item['variant_id']]);
+        if (!$current || $current['status'] === 'cancelled' || $current['payment_status'] === 'paid') {
+            $pdo->rollBack();
+        } else {
+            $pdo->prepare("UPDATE orders SET status = 'cancelled', cancelled_at = NOW(), updated_at = NOW() WHERE id = ?")
+                ->execute([$order['id']]);
 
-            $pdo->prepare("UPDATE products SET total_sold = GREATEST(0, total_sold - ?) WHERE id = ?")
-                ->execute([$item['quantity'], $item['product_id']]);
+            $items = $pdo->prepare("SELECT * FROM order_items WHERE order_id = ? ORDER BY variant_id");
+            $items->execute([$order['id']]);
+            foreach ($items->fetchAll() as $item) {
+                increaseVariantStock($pdo, (int)$item['variant_id'], (int)$item['quantity']);
+
+                $pdo->prepare("UPDATE products SET total_sold = GREATEST(0, total_sold - ?) WHERE id = ?")
+                    ->execute([$item['quantity'], $item['product_id']]);
+            }
+
+            if ($order['voucher_id']) {
+                $pdo->prepare("UPDATE vouchers SET used_count = GREATEST(0, used_count - 1) WHERE id = ?")
+                    ->execute([$order['voucher_id']]);
+            }
+
+            $pdo->commit();
         }
-
-        if ($order['voucher_id']) {
-            $pdo->prepare("UPDATE vouchers SET used_count = GREATEST(0, used_count - 1) WHERE id = ?")
-                ->execute([$order['voucher_id']]);
-        }
-
-        $pdo->commit();
     } catch (Exception $e) {
-        $pdo->rollBack();
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('[vnpay_return] ' . $e->getMessage());
     }
 
     $msg = match($vnp_ResponseCode) {

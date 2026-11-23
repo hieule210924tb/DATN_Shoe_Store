@@ -61,8 +61,17 @@ function loadCartDrawer() {
             if (data.success && data.items && data.items.length > 0) {
                 let html = '';
                 data.items.forEach(item => {
+                    const isOut = item.stock_status === 'out_of_stock' || item.stock_status === 'unavailable';
+                    const isShort = item.stock_status === 'insufficient';
+                    const canIncrease = !isOut && item.quantity < item.max_qty;
+                    let stockHtml = '';
+                    if (isOut) {
+                        stockHtml = `<div class="text-danger fw-semibold" style="font-size:12px;"><i class="fas fa-exclamation-circle"></i> ${item.stock_status === 'unavailable' ? 'Ngừng kinh doanh' : 'Đã hết hàng'}</div>`;
+                    } else if (isShort) {
+                        stockHtml = `<div class="text-warning fw-semibold" style="font-size:12px;"><i class="fas fa-exclamation-triangle"></i> Chỉ còn ${item.max_qty} sản phẩm</div>`;
+                    }
                     html += `
-                        <div class="cart-item" data-item-id="${item.id}">
+                        <div class="cart-item" data-item-id="${item.id}" style="${isOut ? 'opacity:.7;' : ''}">
                             <div class="cart-item-img">
                                 <img src="${item.image}" alt="${item.name}">
                             </div>
@@ -70,11 +79,12 @@ function loadCartDrawer() {
                                 <div class="cart-item-name">${item.name}</div>
                                 <div class="cart-item-variant">Size: ${item.size} | Màu: ${item.color}</div>
                                 <div class="cart-item-price">${formatPrice(item.price)}</div>
+                                ${stockHtml}
                                 <div class="cart-item-qty">
                                     <button onclick="updateCartQuantity(${item.id}, ${item.quantity - 1})">−</button>
                                     <input type="number" value="${item.quantity}" min="1" max="${item.max_qty}" 
                                            onchange="updateCartQuantity(${item.id}, this.value)" readonly>
-                                    <button onclick="updateCartQuantity(${item.id}, ${item.quantity + 1})">+</button>
+                                    <button onclick="updateCartQuantity(${item.id}, ${item.quantity + 1})" ${canIncrease ? '' : 'disabled style="opacity:.4;cursor:not-allowed;"'}>+</button>
                                 </div>
                             </div>
                             <button class="cart-item-remove" onclick="removeCartItem(${item.id})" title="Xóa">
@@ -87,6 +97,16 @@ function loadCartDrawer() {
                 footer.style.display = 'block';
                 countEl.textContent = data.total_items;
                 document.getElementById('cartDrawerTotal').textContent = formatPrice(data.total_amount);
+
+                // Cảnh báo tồn kho + khóa nút đặt hàng trong drawer
+                const warnEl = document.getElementById('cartDrawerStockWarning');
+                const checkoutBtn = document.getElementById('cartDrawerCheckoutBtn');
+                if (warnEl) warnEl.style.display = data.has_stock_issue ? 'block' : 'none';
+                if (checkoutBtn) {
+                    checkoutBtn.classList.toggle('disabled', !!data.has_stock_issue);
+                    checkoutBtn.style.pointerEvents = data.has_stock_issue ? 'none' : '';
+                    checkoutBtn.style.opacity = data.has_stock_issue ? '.6' : '';
+                }
 
                 // Cập nhật badge trên navbar
                 updateCartBadge(data.total_items);
@@ -114,14 +134,15 @@ function loadCartDrawer() {
 /**
  * Thêm sản phẩm vào giỏ hàng
  */
-function addToCart(productId, variantId, quantity = 1) {
+function addToCart(productId, variantId, quantity = 1, openDrawer = true) {
     const formData = new FormData();
     formData.append('action', 'add');
     formData.append('product_id', productId);
     formData.append('variant_id', variantId);
     formData.append('quantity', quantity);
 
-    fetch(BASE_URL + '/ajax/cart_actions.php', {
+    // Trả về Promise<boolean> để nơi gọi (VD: Mua ngay) biết thêm thành công hay không
+    return fetch(BASE_URL + '/ajax/cart_actions.php', {
         method: 'POST',
         body: formData
     })
@@ -129,14 +150,17 @@ function addToCart(productId, variantId, quantity = 1) {
         .then(data => {
             if (data.success) {
                 showToast('success', data.message || 'Đã thêm vào giỏ hàng!');
-                openCartDrawer();
+                if (openDrawer) openCartDrawer();
+                return true;
             } else {
                 showToast('error', data.message || 'Không thể thêm vào giỏ hàng.');
+                return false;
             }
         })
         .catch(error => {
             console.error('Lỗi:', error);
             showToast('error', 'Có lỗi xảy ra. Vui lòng thử lại.');
+            return false;
         });
 }
 
@@ -161,6 +185,7 @@ function updateCartQuantity(cartItemId, quantity) {
         .then(response => response.json())
         .then(data => {
             if (data.success) {
+                if (data.message && data.message.indexOf('Lưu ý') !== -1) showToast('warning', data.message);
                 loadCartDrawer();
             } else {
                 showToast('error', data.message || 'Không thể cập nhật số lượng.');

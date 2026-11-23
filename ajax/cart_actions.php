@@ -28,20 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
         exit;
     }
     
-    // Lấy sản phẩm trong giỏ
-    $stmt = $pdo->prepare("
-        SELECT ci.id, ci.quantity, ci.price,
-               p.id as product_id, p.name, p.slug,
-               pv.size, pv.color, pv.stock_quantity as max_qty,
-               p.thumbnail as image_path
-        FROM cart_items ci
-        INNER JOIN products p ON ci.product_id = p.id
-        INNER JOIN product_variants pv ON ci.variant_id = pv.id
-        WHERE ci.cart_id = ?
-        ORDER BY ci.created_at DESC
-    ");
-    $stmt->execute([$cart['id']]);
-    $items = $stmt->fetchAll();
+    // Lấy sản phẩm trong giỏ kèm tồn kho THỰC TẾ theo biến thể (size + màu)
+    $items = fetchCartItemsWithStock($pdo, (int)$cart['id']);
     
     $totalItems = 0;
     $totalAmount = 0;
@@ -57,20 +45,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
             'name' => $item['name'],
             'size' => $item['size'],
             'color' => $item['color'],
-            'quantity' => $item['quantity'],
+            'quantity' => (int)$item['quantity'],
             'price' => (int)$item['price'],
-            'max_qty' => $item['max_qty'],
+            'max_qty' => (int)$item['available_qty'],
+            'stock_status' => $item['stock_status'],
+            'stock_message' => $item['stock_message'],
             'image' => !empty($item['image_path']) 
                 ? PRODUCT_UPLOAD_URL . '/' . $item['image_path'] 
                 : asset('images/default/no-product.png')
         ];
     }
     
+    $stockIssues = collectCartStockIssues($items);
+    
     echo json_encode([
         'success' => true,
         'items' => $formattedItems,
         'total_items' => $totalItems,
-        'total_amount' => (int)$totalAmount
+        'total_amount' => (int)$totalAmount,
+        'has_stock_issue' => !empty($stockIssues),
+        'stock_issues' => $stockIssues
     ]);
     exit;
 }
@@ -193,12 +187,13 @@ function updateCartItem($pdo, $userId) {
         return;
     }
     
-    // Kiểm tra item thuộc giỏ hàng của user
+    // Kiểm tra item thuộc giỏ hàng của user (lấy tồn kho thực tế của biến thể)
     $stmt = $pdo->prepare("
-        SELECT ci.id, ci.variant_id, pv.stock_quantity 
+        SELECT ci.id, ci.variant_id, ci.quantity AS current_qty, pv.stock_quantity, p.status AS product_status
         FROM cart_items ci 
         INNER JOIN carts c ON ci.cart_id = c.id 
         INNER JOIN product_variants pv ON ci.variant_id = pv.id
+        INNER JOIN products p ON ci.product_id = p.id
         WHERE ci.id = ? AND c.user_id = ?
     ");
     $stmt->execute([$cartItemId, $userId]);
@@ -217,15 +212,33 @@ function updateCartItem($pdo, $userId) {
         return;
     }
     
-    if ($quantity > $item['stock_quantity']) {
-        echo json_encode(['success' => false, 'message' => 'Số lượng vượt quá tồn kho (còn ' . $item['stock_quantity'] . ' sản phẩm).']);
+    $stock = max(0, (int)$item['stock_quantity']);
+    $isDecrease = $quantity < (int)$item['current_qty'];
+    
+    if ($item['product_status'] !== 'active') {
+        echo json_encode(['success' => false, 'message' => 'Sản phẩm đã ngừng kinh doanh. Vui lòng xóa khỏi giỏ hàng.']);
+        return;
+    }
+    
+    if ($stock <= 0) {
+        echo json_encode(['success' => false, 'message' => 'Sản phẩm đã hết hàng. Vui lòng xóa khỏi giỏ hàng.']);
+        return;
+    }
+    
+    // Cho phép giảm số lượng (để người dùng tự điều chỉnh), chặn tăng vượt tồn kho
+    if ($quantity > $stock && !$isDecrease) {
+        echo json_encode(['success' => false, 'message' => 'Số lượng vượt quá tồn kho (còn ' . $stock . ' sản phẩm).']);
         return;
     }
     
     $stmt = $pdo->prepare("UPDATE cart_items SET quantity = ? WHERE id = ?");
     $stmt->execute([$quantity, $cartItemId]);
     
-    echo json_encode(['success' => true, 'message' => 'Cập nhật thành công.']);
+    $message = 'Cập nhật thành công.';
+    if ($quantity > $stock) {
+        $message .= ' Lưu ý: chỉ còn ' . $stock . ' sản phẩm, vui lòng tiếp tục giảm số lượng.';
+    }
+    echo json_encode(['success' => true, 'message' => $message, 'available_qty' => $stock]);
 }
 
 /**

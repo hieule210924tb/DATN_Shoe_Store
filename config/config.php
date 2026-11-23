@@ -90,3 +90,6 @@ require_once ROOT_PATH . '/config/database.php';
 
 // Tải file helper functions
 require_once ROOT_PATH . '/includes/helpers.php';
+
+// Kiểm tra tồn kho giỏ hàng / đặt hàng
+require_once ROOT_PATH . '/includes/cart_stock.php';

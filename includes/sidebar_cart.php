@@ -34,10 +34,14 @@
             <span>Tạm tính:</span>
             <span id="cartDrawerTotal">0đ</span>
         </div>
+        <div id="cartDrawerStockWarning" class="alert alert-danger py-2 px-3 mb-2" style="display:none;font-size:13px;">
+            <i class="fas fa-exclamation-triangle me-1"></i>
+            Một số sản phẩm đã hết hàng hoặc không đủ số lượng. Vui lòng điều chỉnh giỏ hàng trước khi đặt hàng.
+        </div>
         <a href="<?php echo url('pages/cart.php'); ?>" class="btn-wink-outline w-100 justify-content-center mb-2">
             <i class="fas fa-shopping-cart"></i> Xem giỏ hàng
         </a>
-        <a href="<?php echo url('pages/checkout.php'); ?>" class="btn-wink w-100 justify-content-center">
+        <a href="<?php echo url('pages/checkout.php'); ?>" id="cartDrawerCheckoutBtn" class="btn-wink w-100 justify-content-center">
             <i class="fas fa-credit-card"></i> Đặt hàng
         </a>
     </div>
