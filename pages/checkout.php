@@ -44,6 +44,19 @@ $stmtUser = $pdo->prepare('SELECT * FROM users WHERE id = ?');
 $stmtUser->execute([$userId]);
 $user = $stmtUser->fetch();
 
+// Bóc tách địa chỉ chi tiết (số nhà, tên đường) nếu có sẵn
+$userStreetAddress = '';
+if (!empty($user['address'])) {
+    $userStreetAddress = $user['address'];
+    if (!empty($user['province']) && str_ends_with($userStreetAddress, $user['province'])) {
+        $userStreetAddress = preg_replace('/,?\s*' . preg_quote($user['province'], '/') . '$/u', '', $userStreetAddress);
+    }
+    if (!empty($user['ward']) && str_ends_with($userStreetAddress, $user['ward'])) {
+        $userStreetAddress = preg_replace('/,?\s*' . preg_quote($user['ward'], '/') . '$/u', '', $userStreetAddress);
+    }
+    $userStreetAddress = trim($userStreetAddress, ", \t\n\r\0\x0B");
+}
+
 // Lấy voucher hiện có
 $vouchers = $pdo->query("SELECT * FROM vouchers WHERE status = 'active' AND start_date <= NOW() AND end_date >= NOW() AND (usage_limit = 0 OR used_count < usage_limit)")->fetchAll();
 
@@ -150,18 +163,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             try {
                 $stmtOrder = $pdo->prepare('
-                    INSERT INTO orders (user_id, order_code, full_name, phone, city, address, note, 
-                        subtotal, shipping_fee, discount_amount, voucher_id, total_amount, 
+                    INSERT INTO orders (user_id, order_code, receiver_name, receiver_phone, receiver_province, receiver_ward, receiver_address, note, 
+                        subtotal, shipping_fee, shipping_method, discount_amount, voucher_id, total_amount, 
                         payment_method, payment_status, status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ');
                 $stmtOrder->execute([
-                    $userId, $orderCode, $fullName, $phone, $city, $address, $note,
-                    $subtotal, $shippingFee, $voucherDiscount,
+                    $userId, $orderCode, $fullName, $phone, $city, $ward, $address, $note,
+                    $subtotal, $shippingFee, $shippingMethod, $voucherDiscount,
                     $appliedVoucher ? $appliedVoucher['id'] : null,
                     $totalAmount, $paymentMethod, $initialPaymentStatus, $initialStatus
                 ]);
             } catch (PDOException $exOrder) {
+                // Fallback nếu database chưa có receiver_ward hoặc shipping_method
                 $stmtOrder = $pdo->prepare('
                     INSERT INTO orders (user_id, order_code, receiver_name, receiver_phone, receiver_province, receiver_address, note, 
                         subtotal, shipping_fee, discount_amount, voucher_id, total_amount, 
@@ -308,8 +322,8 @@ include dirname(__DIR__) . '/includes/header.php';
                                 <?php if (!empty($errors['phone'])): ?><div class="invalid-feedback"><?php echo e($errors['phone']); ?></div><?php endif; ?>
                             </div>
                             <!-- Hidden fields lưu tên địa chỉ -->
-                            <input type="hidden" name="city" id="hidden_city" value="<?php echo e($_POST['city'] ?? $user['city'] ?? $user['province'] ?? ''); ?>">
-                            <input type="hidden" name="ward" id="hidden_ward" value="<?php echo e($_POST['ward'] ?? ''); ?>">
+                            <input type="hidden" name="city" id="hidden_city" value="<?php echo e($_POST['city'] ?? $user['province'] ?? $user['city'] ?? ''); ?>">
+                            <input type="hidden" name="ward" id="hidden_ward" value="<?php echo e($_POST['ward'] ?? $user['ward'] ?? ''); ?>">
 
                             <div class="col-md-6">
                                 <label class="form-label">Tỉnh/Thành phố <span class="text-danger">*</span></label>
@@ -330,7 +344,7 @@ include dirname(__DIR__) . '/includes/header.php';
                                 <input type="text" name="street_address" id="street_address"
                                        class="form-control <?php echo !empty($errors['street_address']) ? 'is-invalid' : ''; ?>"
                                        placeholder="VD: 123 Nguyễn Trãi"
-                                       value="<?php echo e($_POST['street_address'] ?? ''); ?>">
+                                       value="<?php echo e($_POST['street_address'] ?? $userStreetAddress); ?>">
                                 <?php if (!empty($errors['street_address'])): ?><div class="invalid-feedback"><?php echo e($errors['street_address']); ?></div><?php endif; ?>
                             </div>
                             <div class="col-12">
@@ -486,8 +500,28 @@ include dirname(__DIR__) . '/includes/header.php';
 document.addEventListener('DOMContentLoaded', function() {
     initAddressSelector({
         defaultProvince: <?php echo json_encode($_POST['city'] ?? $user['province'] ?? $user['city'] ?? ''); ?>,
-        defaultWard:     <?php echo json_encode($_POST['ward'] ?? ''); ?>
+        defaultWard:     <?php echo json_encode($_POST['ward'] ?? $user['ward'] ?? ''); ?>
     });
+
+    // Đảm bảo hidden inputs luôn cập nhật giá trị mới nhất trước khi submit form
+    const checkoutForm = document.querySelector('form');
+    if (checkoutForm) {
+        checkoutForm.addEventListener('submit', function() {
+            const selP = document.getElementById('select_province');
+            const hidP = document.getElementById('hidden_city');
+            if (selP && hidP && selP.selectedIndex > 0) {
+                const optP = selP.options[selP.selectedIndex];
+                if (optP && optP.dataset.name) hidP.value = optP.dataset.name;
+            }
+
+            const selW = document.getElementById('select_ward');
+            const hidW = document.getElementById('hidden_ward');
+            if (selW && hidW && selW.selectedIndex > 0) {
+                const optW = selW.options[selW.selectedIndex];
+                if (optW && optW.dataset.name) hidW.value = optW.dataset.name;
+            }
+        });
+    }
 
     // Cập nhật phí ship + tổng khi đổi phương thức vận chuyển
     const subtotal       = <?php echo (int) $subtotal; ?>;

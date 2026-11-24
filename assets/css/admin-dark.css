@@ -160,6 +160,31 @@ body.dark-mode .card-body {
 body.dark-mode .card-footer {
     background-color: #1e2235 !important;
     border-top: 1px solid #2d3148 !important;
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .card-footer.bg-white,
+body.dark-mode .bg-white {
+    background-color: #1e2235 !important;
+    color: #e2e8f0 !important;
+}
+
+body.dark-mode .card-footer table,
+body.dark-mode .card-footer td,
+body.dark-mode .card-footer th {
+    background-color: transparent !important;
+    border-color: transparent !important;
+}
+
+body.dark-mode .order-total-row,
+body.dark-mode tr.order-total-row,
+body.dark-mode .card-footer tr[style*="border-top"] {
+    border-top: 2px solid #2d3148 !important;
+}
+
+body.dark-mode .order-total-row td,
+body.dark-mode .card-footer .font-weight-bold {
+    color: #f8fafc !important;
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -455,4 +480,29 @@ body.dark-mode #btn-dark-mode.dm-active {
     background: #f36811;
     color: #fff;
     box-shadow: 0 1px 6px rgba(243, 104, 17, .5);
+}
+
+/* ══════════════════════════════════════════════════════════
+   TOP SẢN PHẨM BÁN CHẠY (DOANH THU)
+   ══════════════════════════════════════════════════════════ */
+.top-product-name,
+a.top-product-name {
+    color: #333;
+    transition: color .2s ease;
+}
+.top-product-name:hover,
+a.top-product-name:hover {
+    color: #f36811;
+}
+
+body.dark-mode .top-product-name,
+body.dark-mode a.top-product-name,
+body.dark-mode table tbody td a[style*="color:#333"] {
+    color: #ffffff !important;
+}
+
+body.dark-mode .top-product-name:hover,
+body.dark-mode a.top-product-name:hover,
+body.dark-mode table tbody td a[style*="color:#333"]:hover {
+    color: #ff8800 !important;
 }

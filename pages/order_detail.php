@@ -235,7 +235,7 @@ include dirname(__DIR__) . '/includes/header.php';
                     <?php if (!empty($order['voucher_code'])): ?>
                     <div class="d-flex justify-content-between mb-2 text-muted">
                         <small>Mã voucher:</small>
-                        <span class="badge bg-primary bg-opacity-15 text-primary border border-primary border-opacity-25"><?php echo e($order['voucher_code']); ?></span>
+                        <span class="badge  bg-opacity-15 text-primary border border-primary border-opacity-25"><?php echo e($order['voucher_code']); ?></span>
                     </div>
                     <?php endif; ?>
                     <hr class="opacity-25">

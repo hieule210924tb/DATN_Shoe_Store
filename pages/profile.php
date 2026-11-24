@@ -40,18 +40,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($errors)) {
         try {
-            $stmtUpdate = $pdo->prepare('UPDATE users SET full_name=?, phone=?, province=?, address=?, avatar=? WHERE id=?');
-            $stmtUpdate->execute([$fullName, $phone, $city, $address, $avatarPath, $userId]);
+            $stmtUpdate = $pdo->prepare('UPDATE users SET full_name=?, phone=?, province=?, ward=?, address=?, avatar=? WHERE id=?');
+            $stmtUpdate->execute([$fullName, $phone, $city, $ward, $address, $avatarPath, $userId]);
         } catch (PDOException $e) {
-            // Trường hợp DB chưa có cột province hoặc khác tên
-            $stmtUpdate = $pdo->prepare('UPDATE users SET full_name=?, phone=?, address=?, avatar=? WHERE id=?');
-            $stmtUpdate->execute([$fullName, $phone, $address, $avatarPath, $userId]);
+            // Fallback nếu DB chưa có cột ward hoặc province
+            try {
+                $stmtUpdate = $pdo->prepare('UPDATE users SET full_name=?, phone=?, province=?, address=?, avatar=? WHERE id=?');
+                $stmtUpdate->execute([$fullName, $phone, $city, $address, $avatarPath, $userId]);
+            } catch (PDOException $e2) {
+                $stmtUpdate = $pdo->prepare('UPDATE users SET full_name=?, phone=?, address=?, avatar=? WHERE id=?');
+                $stmtUpdate->execute([$fullName, $phone, $address, $avatarPath, $userId]);
+            }
         }
 
         $_SESSION['user_name'] = $fullName;
         setFlashMessage('success', 'Cập nhật thông tin thành công!');
         redirect(url('pages/profile.php'));
     }
+}
+
+// Bóc tách địa chỉ chi tiết (số nhà, tên đường) nếu có sẵn
+$userStreetAddress = '';
+if (!empty($user['address'])) {
+    $userStreetAddress = $user['address'];
+    if (!empty($user['province']) && str_ends_with($userStreetAddress, $user['province'])) {
+        $userStreetAddress = preg_replace('/,?\s*' . preg_quote($user['province'], '/') . '$/u', '', $userStreetAddress);
+    }
+    if (!empty($user['ward']) && str_ends_with($userStreetAddress, $user['ward'])) {
+        $userStreetAddress = preg_replace('/,?\s*' . preg_quote($user['ward'], '/') . '$/u', '', $userStreetAddress);
+    }
+    $userStreetAddress = trim($userStreetAddress, ", \t\n\r\0\x0B");
 }
 
 $pageTitle = 'Thông tin cá nhân';
@@ -102,7 +120,7 @@ include dirname(__DIR__) . '/includes/header.php';
                                 </div>
                                 <!-- Hidden fields -->
                                 <input type="hidden" name="city" id="hidden_city" value="<?php echo e($_POST['city'] ?? $user['province'] ?? $user['city'] ?? ''); ?>">
-                                <input type="hidden" name="ward" id="hidden_ward" value="<?php echo e($_POST['ward'] ?? ''); ?>">
+                                <input type="hidden" name="ward" id="hidden_ward" value="<?php echo e($_POST['ward'] ?? $user['ward'] ?? ''); ?>">
 
                                 <div class="mb-3">
                                     <label class="form-label">Tỉnh/Thành phố</label>
@@ -120,7 +138,7 @@ include dirname(__DIR__) . '/includes/header.php';
                                     <label class="form-label">Địa chỉ chi tiết (số nhà, tên đường)</label>
                                     <input type="text" name="street_address" class="form-control"
                                            placeholder="VD: 123 Nguyễn Trãi"
-                                           value="<?php echo e($_POST['street_address'] ?? ''); ?>">
+                                           value="<?php echo e($_POST['street_address'] ?? $userStreetAddress); ?>">
                                 </div>
                                 <button type="submit" class="btn-wink px-4 py-2">Lưu Thay Đổi</button>
                             </div>
@@ -167,8 +185,28 @@ function previewImage(input) {
 document.addEventListener('DOMContentLoaded', function() {
     initAddressSelector({
         defaultProvince: <?php echo json_encode($_POST['city'] ?? $user['province'] ?? $user['city'] ?? ''); ?>,
-        defaultWard:     <?php echo json_encode($_POST['ward'] ?? ''); ?>
+        defaultWard:     <?php echo json_encode($_POST['ward'] ?? $user['ward'] ?? ''); ?>
     });
+
+    // Đảm bảo hidden inputs luôn cập nhật giá trị mới nhất trước khi submit form
+    const profileForm = document.querySelector('form');
+    if (profileForm) {
+        profileForm.addEventListener('submit', function() {
+            const selP = document.getElementById('select_province');
+            const hidP = document.getElementById('hidden_city');
+            if (selP && hidP && selP.selectedIndex > 0) {
+                const optP = selP.options[selP.selectedIndex];
+                if (optP && optP.dataset.name) hidP.value = optP.dataset.name;
+            }
+
+            const selW = document.getElementById('select_ward');
+            const hidW = document.getElementById('hidden_ward');
+            if (selW && hidW && selW.selectedIndex > 0) {
+                const optW = selW.options[selW.selectedIndex];
+                if (optW && optW.dataset.name) hidW.value = optW.dataset.name;
+            }
+        });
+    }
 });
 </script>
 

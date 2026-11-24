@@ -66,7 +66,7 @@ require_once dirname(dirname(__DIR__)) . '/includes/admin_check.php';
     </style>
 
     <!-- Dark Mode CSS -->
-    <link rel="stylesheet" href="<?php echo asset('assets/css/admin-dark.css'); ?>">
+    <link rel="stylesheet" href="<?php echo asset('css/admin-dark.css'); ?>">
 
     <!-- Anti-flash: áp dụng dark mode trước khi render -->
     <script>
@@ -103,6 +103,45 @@ require_once dirname(dirname(__DIR__)) . '/includes/admin_check.php';
         }
         body.dark-mode .table-hover tbody tr:hover {
             background-color: #222540 !important;
+        }
+
+        /* ── Card Footer & Utility bg-white trong Dark Mode ── */
+        body.dark-mode .bg-white,
+        body.dark-mode .card-footer.bg-white,
+        body.dark-mode .card-footer {
+            background-color: #1e2235 !important;
+            border-top: 1px solid #2d3148 !important;
+            color: #e2e8f0 !important;
+        }
+        body.dark-mode .card-footer td {
+            background-color: transparent !important;
+        }
+        body.dark-mode .order-total-row {
+            border-top: 2px solid #2d3148 !important;
+        }
+        body.dark-mode .order-total-row td {
+            color: #f8fafc !important;
+        }
+
+        /* ── Top sản phẩm bán chạy Dark Mode ── */
+        .top-product-name,
+        a.top-product-name {
+            color: #333;
+            transition: color .2s ease;
+        }
+        .top-product-name:hover,
+        a.top-product-name:hover {
+            color: #f36811;
+        }
+        body.dark-mode .top-product-name,
+        body.dark-mode a.top-product-name,
+        body.dark-mode table tbody td a[style*="color:#333"] {
+            color: #ffffff !important;
+        }
+        body.dark-mode .top-product-name:hover,
+        body.dark-mode a.top-product-name:hover,
+        body.dark-mode table tbody td a[style*="color:#333"]:hover {
+            color: #ff8800 !important;
         }
     </style>
 </head>

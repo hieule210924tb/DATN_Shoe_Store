@@ -1,8 +1,6 @@
 <?php
-/**
- * Admin - Chi tiết Đơn hàng
- * WinK Shoe Store
- */
+//   Admin - Chi tiết Đơn hàng
+
 $pageTitle = 'Chi tiết Đơn hàng - WinK Admin';
 include dirname(__DIR__) . '/includes/admin_header.php';
 
@@ -222,7 +220,7 @@ if ($order['status'] !== 'cancelled' && $order['status'] !== 'delivered') {
                     </div>
 
                     <!-- Tổng tiền -->
-                    <div class="card-footer bg-white">
+                    <div class="card-footer">
                         <div class="row justify-content-end">
                             <div class="col-md-5">
                                 <table class="table table-sm table-borderless mb-0">
@@ -247,7 +245,7 @@ if ($order['status'] !== 'cancelled' && $order['status'] !== 'delivered') {
                                         </td>
                                     </tr>
                                     <?php endif; ?>
-                                    <tr style="border-top:2px solid #dee2e6;">
+                                    <tr class="order-total-row" style="border-top:2px solid #dee2e6;">
                                         <td class="font-weight-bold">Tổng cộng:</td>
                                         <td class="text-right font-weight-bold" style="font-size:18px;color:#f36811;">
                                             <?php echo formatPrice($order['total_amount']); ?>

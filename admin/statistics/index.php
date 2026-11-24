@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Admin - Trang Thống kê / Báo cáo
  * WinK Shoe Store
@@ -11,38 +12,38 @@ $pdo = getDBConnection();
 // ══════════════════════════════════════════════════════════════════
 // BỘ LỌC THỜI GIAN
 // ══════════════════════════════════════════════════════════════════
-$period = $_GET['period'] ?? 'month'; // today | week | month | year | custom
+$period = $_GET['period'] ?? 'month';  // today | week | month | year | custom
 $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
-$dateTo   = $_GET['date_to']   ?? date('Y-m-d');
+$dateTo = $_GET['date_to'] ?? date('Y-m-d');
 
 switch ($period) {
     case 'today':
         $dateFrom = date('Y-m-d');
-        $dateTo   = date('Y-m-d');
+        $dateTo = date('Y-m-d');
         break;
     case 'week':
         $dateFrom = date('Y-m-d', strtotime('monday this week'));
-        $dateTo   = date('Y-m-d');
+        $dateTo = date('Y-m-d');
         break;
     case 'month':
         $dateFrom = date('Y-m-01');
-        $dateTo   = date('Y-m-d');
+        $dateTo = date('Y-m-d');
         break;
     case 'year':
         $dateFrom = date('Y-01-01');
-        $dateTo   = date('Y-m-d');
+        $dateTo = date('Y-m-d');
         break;
     case 'custom':
         // giữ nguyên giá trị từ GET
         break;
     default:
-        $period   = 'month';
+        $period = 'month';
         $dateFrom = date('Y-m-01');
-        $dateTo   = date('Y-m-d');
+        $dateTo = date('Y-m-d');
 }
 
 $tsFrom = $dateFrom . ' 00:00:00';
-$tsTo   = $dateTo   . ' 23:59:59';
+$tsTo = $dateTo . ' 23:59:59';
 
 // ══════════════════════════════════════════════════════════════════
 // KPI TỔNG QUAN (trong khoảng thời gian)
@@ -64,7 +65,7 @@ $kpi = $kpi->fetch();
 
 // KPI kỳ trước (để so sánh)
 $daysDiff = (strtotime($dateTo) - strtotime($dateFrom)) / 86400 + 1;
-$prevTo   = date('Y-m-d', strtotime($dateFrom) - 86400);
+$prevTo = date('Y-m-d', strtotime($dateFrom) - 86400);
 $prevFrom = date('Y-m-d', strtotime($prevTo) - ($daysDiff - 1) * 86400);
 
 $kpiPrev = $pdo->prepare("
@@ -79,13 +80,15 @@ $kpiPrev->execute([$prevFrom . ' 00:00:00', $prevTo . ' 23:59:59']);
 $kpiPrev = $kpiPrev->fetch();
 
 // Tính % thay đổi
-function calcChange($current, $previous) {
-    if ($previous == 0) return $current > 0 ? 100 : 0;
+function calcChange($current, $previous)
+{
+    if ($previous == 0)
+        return $current > 0 ? 100 : 0;
     return round(($current - $previous) / $previous * 100, 1);
 }
 
 $revenueChange = calcChange($kpi['revenue'], $kpiPrev['revenue']);
-$ordersChange  = calcChange($kpi['total_orders'], $kpiPrev['total_orders']);
+$ordersChange = calcChange($kpi['total_orders'], $kpiPrev['total_orders']);
 
 // ══════════════════════════════════════════════════════════════════
 // BIỂU ĐỒ: DOANH THU THEO THỜI GIAN
@@ -96,15 +99,15 @@ $diffDays = (strtotime($dateTo) - strtotime($dateFrom)) / 86400;
 if ($diffDays <= 31) {
     $groupFormat = '%Y-%m-%d';
     $labelFormat = 'd/m';
-    $phpFormat   = 'd/m';
+    $phpFormat = 'd/m';
 } elseif ($diffDays <= 90) {
-    $groupFormat = '%Y-%u';      // ISO week
+    $groupFormat = '%Y-%u';  // ISO week
     $labelFormat = 'Tuần %u/%Y';
-    $phpFormat   = null;         // handled specially
+    $phpFormat = null;  // handled specially
 } else {
     $groupFormat = '%Y-%m';
     $labelFormat = '%m/%Y';
-    $phpFormat   = 'm/Y';
+    $phpFormat = 'm/Y';
 }
 
 $chartStmt = $pdo->prepare("
@@ -122,54 +125,53 @@ $chartStmt = $pdo->prepare("
 $chartStmt->execute([$tsFrom, $tsTo]);
 $chartRows = $chartStmt->fetchAll();
 
-$chartLabels  = [];
+$chartLabels = [];
 $chartRevenue = [];
-$chartOrders  = [];
+$chartOrders = [];
 foreach ($chartRows as $row) {
     if ($phpFormat) {
         $chartLabels[] = date($phpFormat, strtotime($row['period_start']));
     } else {
         $chartLabels[] = 'T' . date('W', strtotime($row['period_start'])) . '/' . date('Y', strtotime($row['period_start']));
     }
-    $chartRevenue[] = (float)$row['revenue'];
-    $chartOrders[]  = (int)$row['orders'];
+    $chartRevenue[] = (float) $row['revenue'];
+    $chartOrders[] = (int) $row['orders'];
 }
 
 // ══════════════════════════════════════════════════════════════════
 // BIỂU ĐỒ: TRẠNG THÁI ĐƠN HÀNG (Donut)
 // ══════════════════════════════════════════════════════════════════
-$statusData = $pdo->prepare("
+$statusData = $pdo->prepare('
     SELECT status, COUNT(*) as cnt
     FROM orders
     WHERE created_at BETWEEN ? AND ?
     GROUP BY status
-");
+');
 $statusData->execute([$tsFrom, $tsTo]);
 $statusRows = $statusData->fetchAll(PDO::FETCH_KEY_PAIR);
 
 $statusLabels = ['Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Đã giao', 'Đã hủy'];
-$statusKeys   = ['pending', 'confirmed', 'shipping', 'delivered', 'cancelled'];
+$statusKeys = ['pending', 'confirmed', 'shipping', 'delivered', 'cancelled'];
 $statusColors = ['#ffc107', '#17a2b8', '#007bff', '#28a745', '#dc3545'];
-$statusCounts = array_map(fn($k) => (int)($statusRows[$k] ?? 0), $statusKeys);
+$statusCounts = array_map(fn($k) => (int) ($statusRows[$k] ?? 0), $statusKeys);
 
 // ══════════════════════════════════════════════════════════════════
 // BIỂU ĐỒ: PHƯƠNG THỨC THANH TOÁN (Pie)
 // ══════════════════════════════════════════════════════════════════
-$paymentData = $pdo->prepare("
+$paymentData = $pdo->prepare('
     SELECT payment_method, COUNT(*) as cnt
     FROM orders
     WHERE created_at BETWEEN ? AND ?
     GROUP BY payment_method
-");
+');
 $paymentData->execute([$tsFrom, $tsTo]);
 $paymentRows = $paymentData->fetchAll(PDO::FETCH_KEY_PAIR);
 
-
 $payLabels = ['COD', 'VNPay'];
-$payKeys   = ['cod', 'vnpay'];
+$payKeys = ['cod', 'vnpay'];
 $payColors = ['#6c757d', '#0066cc'];
 
-$payCounts = array_map(fn($k) => (int)($paymentRows[$k] ?? 0), $payKeys);
+$payCounts = array_map(fn($k) => (int) ($paymentRows[$k] ?? 0), $payKeys);
 
 // ══════════════════════════════════════════════════════════════════
 // TOP 10 SẢN PHẨM BÁN CHẠY
@@ -209,8 +211,8 @@ $topCategories = $pdo->prepare("
 $topCategories->execute([$tsFrom, $tsTo]);
 $topCategoryRows = $topCategories->fetchAll();
 
-$catLabels   = array_column($topCategoryRows, 'name');
-$catRevenues = array_map(fn($r) => (float)$r['total_revenue'], $topCategoryRows);
+$catLabels = array_column($topCategoryRows, 'name');
+$catRevenues = array_map(fn($r) => (float) $r['total_revenue'], $topCategoryRows);
 
 // ══════════════════════════════════════════════════════════════════
 // TOP 10 KHÁCH HÀNG
@@ -233,14 +235,14 @@ $topCustomers = $topCustomers->fetchAll();
 // ══════════════════════════════════════════════════════════════════
 // TỔNG HỢP KHO / TỒN KHO
 // ══════════════════════════════════════════════════════════════════
-$inventoryStats = $pdo->query("
+$inventoryStats = $pdo->query('
     SELECT
         COUNT(DISTINCT product_id)                                          AS total_products,
         SUM(stock_quantity)                                                 AS total_stock,
         SUM(CASE WHEN stock_quantity = 0 THEN 1 ELSE 0 END)                AS out_of_stock,
         SUM(CASE WHEN stock_quantity > 0 AND stock_quantity <= 5 THEN 1 ELSE 0 END) AS low_stock
     FROM product_variants
-")->fetch();
+')->fetch();
 
 // Doanh thu theo phương thức thanh toán
 $revenueByPayment = $pdo->prepare("
@@ -286,13 +288,13 @@ $revByPay = $revenueByPayment->fetchAll(PDO::FETCH_KEY_PAIR);
                 <?php
                 $periods = [
                     'today' => 'Hôm nay',
-                    'week'  => 'Tuần này',
+                    'week' => 'Tuần này',
                     'month' => 'Tháng này',
-                    'year'  => 'Năm nay',
-                    'custom'=> 'Tùy chỉnh',
+                    'year' => 'Năm nay',
+                    'custom' => 'Tùy chỉnh',
                 ];
                 foreach ($periods as $key => $label):
-                ?>
+                    ?>
                 <a href="?period=<?php echo $key; ?>"
                    class="btn btn-sm <?php echo $period === $key ? 'btn-primary' : 'btn-outline-secondary'; ?>">
                     <?php echo $label; ?>
@@ -371,10 +373,10 @@ $revByPay = $revenueByPayment->fetchAll(PDO::FETCH_KEY_PAIR);
         <div class="kpi-card" style="background:linear-gradient(135deg,#6f42c1,#9b6ee8);">
             <div class="kpi-icon"><i class="fas fa-receipt"></i></div>
             <div class="kpi-label">Giá trị đơn TB</div>
-            <div class="kpi-value"><?php echo formatPrice(round((float)($kpi['avg_order_value'] ?? 0))); ?></div>
+            <div class="kpi-value"><?php echo formatPrice(round((float) ($kpi['avg_order_value'] ?? 0))); ?></div>
             <div class="kpi-change neutral">
                 <i class="fas fa-ban"></i>
-                <?php echo number_format((int)($kpi['cancelled'] ?? 0)); ?> đơn đã hủy
+                <?php echo number_format((int) ($kpi['cancelled'] ?? 0)); ?> đơn đã hủy
             </div>
         </div>
     </div>
@@ -531,9 +533,10 @@ $revByPay = $revenueByPayment->fetchAll(PDO::FETCH_KEY_PAIR);
                                     <div class="d-flex align-items-center gap-2">
                                         <img src="<?php echo !empty($prod['thumbnail']) ? PRODUCT_UPLOAD_URL . '/' . e($prod['thumbnail']) : asset('images/default/no-product.png'); ?>"
                                              style="width:38px;height:38px;border-radius:8px;object-fit:cover;" alt="">
-                                        <div>
+                                        <div class=" ml-3">
                                             <a href="<?php echo url('pages/product_detail.php?slug=' . e($prod['slug'])); ?>"
-                                               target="_blank" style="font-size:13px;font-weight:600;color:#333;text-decoration:none;">
+                                               class="top-product-name"
+                                               target="_blank" style="font-size:13px;font-weight:600;text-decoration:none;">
                                                 <?php echo e(mb_strimwidth($prod['name'], 0, 40, '...')); ?>
                                             </a>
                                             <br>
