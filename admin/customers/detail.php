@@ -1,14 +1,11 @@
 <?php
-/**
- * Admin - Chi tiết Khách hàng
- * WinK Shoe Store
- */
+/** Chi tiết Khách hàng */
 $pageTitle = 'Chi tiết Khách hàng - WinK Admin';
 include dirname(__DIR__) . '/includes/admin_header.php';
 
 $pdo = getDBConnection();
 
-$customerId = (int)($_GET['id'] ?? 0);
+$customerId = (int) ($_GET['id'] ?? 0);
 if ($customerId <= 0) {
     setFlashMessage('error', 'ID khách hàng không hợp lệ.');
     redirect(url('admin/customers/list.php'));
@@ -24,7 +21,7 @@ if (!$customer) {
     redirect(url('admin/customers/list.php'));
 }
 
-// Thống kê đơn hàng
+// Thống kê toàn bộ đơn hàng theo trạng thái và tổng số tiền
 $statsStmt = $pdo->prepare("
     SELECT
         COUNT(*)                                                    AS total_orders,
@@ -41,14 +38,14 @@ $statsStmt = $pdo->prepare("
 $statsStmt->execute([$customerId]);
 $stats = $statsStmt->fetch();
 
-// Lịch sử đơn hàng (20 đơn gần nhất)
-$ordersStmt = $pdo->prepare("
+// Lịch sử đơn hàng (10 đơn gần nhất)
+$ordersStmt = $pdo->prepare('
     SELECT id, order_code, total_amount, status, payment_method, payment_status, created_at
     FROM orders
     WHERE user_id = ?
     ORDER BY created_at DESC
-    LIMIT 20
-");
+    LIMIT 10
+');
 $ordersStmt->execute([$customerId]);
 $orders = $ordersStmt->fetchAll();
 
@@ -150,8 +147,8 @@ $hasAddress = !empty($customer['address']) || !empty($customer['ward']) || !empt
                                 <span class="text-muted">
                                     <?php
                                     $parts = array_filter([
-                                        $customer['address']  ?? '',
-                                        $customer['ward']     ?? '',
+                                        $customer['address'] ?? '',
+                                        $customer['ward'] ?? '',
                                         $customer['province'] ?? '',
                                     ]);
                                     echo e(implode(', ', $parts));
@@ -172,7 +169,7 @@ $hasAddress = !empty($customer['address']) || !empty($customer['ward']) || !empt
                     <div class="col-6 col-md-3">
                         <div class="small-box bg-info mb-0 shadow-sm">
                             <div class="inner">
-                                <h3><?php echo (int)$stats['total_orders']; ?></h3>
+                                <h3><?php echo (int) $stats['total_orders']; ?></h3>
                                 <p>Tổng đơn</p>
                             </div>
                             <div class="icon"><i class="fas fa-shopping-bag"></i></div>
@@ -181,7 +178,7 @@ $hasAddress = !empty($customer['address']) || !empty($customer['ward']) || !empt
                     <div class="col-6 col-md-3">
                         <div class="small-box bg-success mb-0 shadow-sm">
                             <div class="inner">
-                                <h3><?php echo (int)$stats['delivered']; ?></h3>
+                                <h3><?php echo (int) $stats['delivered']; ?></h3>
                                 <p>Đã giao</p>
                             </div>
                             <div class="icon"><i class="fas fa-check-circle"></i></div>
@@ -190,7 +187,7 @@ $hasAddress = !empty($customer['address']) || !empty($customer['ward']) || !empt
                     <div class="col-6 col-md-3">
                         <div class="small-box bg-danger mb-0 shadow-sm">
                             <div class="inner">
-                                <h3><?php echo (int)$stats['cancelled']; ?></h3>
+                                <h3><?php echo (int) $stats['cancelled']; ?></h3>
                                 <p>Đã huỷ</p>
                             </div>
                             <div class="icon"><i class="fas fa-times-circle"></i></div>
@@ -211,7 +208,7 @@ $hasAddress = !empty($customer['address']) || !empty($customer['ward']) || !empt
                 <div class="card shadow-sm">
                     <div class="card-header">
                         <h3 class="card-title"><i class="fas fa-history mr-2"></i>Lịch sử đơn hàng</h3>
-                        <span class="badge badge-secondary ml-2"><?php echo (int)$stats['total_orders']; ?> đơn</span>
+                        <span class="badge badge-secondary ml-2"><?php echo (int) $stats['total_orders']; ?> đơn</span>
                     </div>
                     <div class="card-body p-0">
                         <?php if (!empty($orders)): ?>

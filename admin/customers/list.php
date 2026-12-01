@@ -1,46 +1,43 @@
 <?php
-/**
- * Admin - Quản lý Khách hàng (Danh sách)
- * WinK Shoe Store
- */
+
+/** Admin - Quản lý Khách hàng */
 $pageTitle = 'Quản lý Khách hàng - WinK Admin';
 include dirname(__DIR__) . '/includes/admin_header.php';
 
 $pdo = getDBConnection();
 
-// ── Tham số lọc / tìm kiếm / phân trang ─────────────────────────
-$search  = trim($_GET['search'] ?? '');
-$status  = $_GET['status']  ?? '';   // '' | 'active' | 'locked'
+// ── Tham số lọc / tìm kiếm / phân trang
+$search = trim($_GET['search'] ?? '');
+$status = $_GET['status'] ?? '';  // '' | 'active' | 'locked'
 $perPage = 15;
-$currentPage = max(1, (int)($_GET['page'] ?? 1));
-$offset  = ($currentPage - 1) * $perPage;
+$currentPage = max(1, (int) ($_GET['page'] ?? 1));
+$offset = ($currentPage - 1) * $perPage;
 
-// ── Xây WHERE clause ────────────────────────────────────────────
-$where  = ["u.role = 'user'"];
+$where = ["u.role = 'user'"];
 $params = [];
 
 if ($search !== '') {
-    $where[]  = "(u.full_name LIKE ? OR u.email LIKE ? OR u.phone LIKE ?)";
-    $like     = "%$search%";
+    $where[] = '(u.full_name LIKE ? OR u.email LIKE ? OR u.phone LIKE ?)';
+    $like = "%$search%";
     $params[] = $like;
     $params[] = $like;
     $params[] = $like;
 }
 if ($status !== '') {
-    $where[]  = "u.status = ?";
+    $where[] = 'u.status = ?';
     $params[] = $status;
 }
 
 $whereSQL = 'WHERE ' . implode(' AND ', $where);
 
-// ── Tổng số khách hàng (phân trang) ─────────────────────────────
+//  Tổng số khách hàng (phân trang)
 $countStmt = $pdo->prepare("SELECT COUNT(*) FROM users u $whereSQL");
 $countStmt->execute($params);
-$totalCustomers = (int)$countStmt->fetchColumn();
+$totalCustomers = (int) $countStmt->fetchColumn();
 $totalPages = max(1, ceil($totalCustomers / $perPage));
 $currentPage = min($currentPage, $totalPages);
 
-// ── Lấy danh sách khách hàng ────────────────────────────────────
+//  Lấy danh sách khách hàng
 $stmt = $pdo->prepare("
     SELECT u.id, u.full_name, u.email, u.phone, u.status, u.created_at,
            COUNT(DISTINCT o.id)             AS total_orders,
@@ -56,8 +53,8 @@ $stmt = $pdo->prepare("
 $stmt->execute($params);
 $customers = $stmt->fetchAll();
 
-// ── Thống kê nhanh ──────────────────────────────────────────────
-$totalAll    = $pdo->query("SELECT COUNT(*) FROM users WHERE role='user'")->fetchColumn();
+//  Thống kê nhanh
+$totalAll = $pdo->query("SELECT COUNT(*) FROM users WHERE role='user'")->fetchColumn();
 $totalActive = $pdo->query("SELECT COUNT(*) FROM users WHERE role='user' AND status='active'")->fetchColumn();
 $totalLocked = $pdo->query("SELECT COUNT(*) FROM users WHERE role='user' AND status='locked'")->fetchColumn();
 
@@ -138,8 +135,8 @@ $baseUrl = url('admin/customers/list.php') . '?search=' . urlencode($search) . '
                     </div>
                     <select name="status" id="status_filter" class="form-control mr-2 mb-2" onchange="this.form.submit()">
                         <option value="">-- Tất cả trạng thái --</option>
-                        <option value="active"  <?php echo $status === 'active'  ? 'selected' : ''; ?>>Đang hoạt động</option>
-                        <option value="banned"  <?php echo $status === 'banned'  ? 'selected' : ''; ?>>Đã bị khoá</option>
+                        <option value="active"  <?php echo $status === 'active' ? 'selected' : ''; ?>>Đang hoạt động</option>
+                        <option value="banned"  <?php echo $status === 'banned' ? 'selected' : ''; ?>>Đã bị khoá</option>
                     </select>
                     <?php if ($search !== '' || $status !== ''): ?>
                     <a href="<?php echo url('admin/customers/list.php'); ?>" class="btn btn-outline-secondary mb-2">
@@ -191,7 +188,7 @@ $baseUrl = url('admin/customers/list.php') . '?search=' . urlencode($search) . '
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-center">
-                                    <span class="badge badge-light border"><?php echo (int)$c['total_orders']; ?> đơn</span>
+                                    <span class="badge badge-light border"><?php echo (int) $c['total_orders']; ?> đơn</span>
                                 </td>
                                 <td class="text-right font-weight-bold" style="color:#f36811;">
                                     <?php echo formatPrice($c['total_spent']); ?>

@@ -1,55 +1,53 @@
 <?php
-/**
- * Admin - Quản lý Đơn hàng (Danh sách)
- * WinK Shoe Store
- */
+/** Admin - Quản lý Đơn hàng */
 $pageTitle = 'Quản lý Đơn hàng - WinK Admin';
 include dirname(__DIR__) . '/includes/admin_header.php';
 
 $pdo = getDBConnection();
 
-// ── Tham số lọc / tìm kiếm / phân trang ─────────────────────────
-$search         = trim($_GET['search']  ?? '');
-$statusFilter   = $_GET['status']       ?? '';
-$payFilter      = $_GET['payment']      ?? '';
-$perPage        = 15;
-$currentPage    = max(1, (int)($_GET['page'] ?? 1));
-$offset         = ($currentPage - 1) * $perPage;
+//  Tham số lọc / tìm kiếm / phân trang
+$search = trim($_GET['search'] ?? '');
+$statusFilter = $_GET['status'] ?? '';
+$payFilter = $_GET['payment'] ?? '';
+$perPage = 15;
+$currentPage = max(1, (int) ($_GET['page'] ?? 1));
+$offset = ($currentPage - 1) * $perPage;
 
-// ── WHERE clause ─────────────────────────────────────────────────
-$where  = ['1=1'];
+$where = ['1=1'];
 $params = [];
 
 if ($search !== '') {
-    $where[]  = "(o.order_code LIKE ? OR u.full_name LIKE ? OR u.email LIKE ? OR o.receiver_phone LIKE ?)";
-    $like     = "%$search%";
-    $params[] = $like; $params[] = $like;
-    $params[] = $like; $params[] = $like;
+    $where[] = '(o.order_code LIKE ? OR u.full_name LIKE ? OR u.email LIKE ? OR o.receiver_phone LIKE ?)';
+    $like = "%$search%";
+    $params[] = $like;
+    $params[] = $like;
+    $params[] = $like;
+    $params[] = $like;
 }
 if ($statusFilter !== '') {
-    $where[]  = "o.status = ?";
+    $where[] = 'o.status = ?';
     $params[] = $statusFilter;
 }
 if ($payFilter !== '') {
-    $where[]  = "o.payment_status = ?";
+    $where[] = 'o.payment_status = ?';
     $params[] = $payFilter;
 }
 
 $whereSQL = implode(' AND ', $where);
 
-// ── Đếm tổng ─────────────────────────────────────────────────────
+//  Đếm tổng
 $countStmt = $pdo->prepare("
     SELECT COUNT(*) FROM orders o
     INNER JOIN users u ON o.user_id = u.id
     WHERE $whereSQL
 ");
 $countStmt->execute($params);
-$totalOrders = (int)$countStmt->fetchColumn();
-$totalPages  = max(1, ceil($totalOrders / $perPage));
+$totalOrders = (int) $countStmt->fetchColumn();
+$totalPages = max(1, ceil($totalOrders / $perPage));
 $currentPage = min($currentPage, $totalPages);
-$offset      = ($currentPage - 1) * $perPage;
+$offset = ($currentPage - 1) * $perPage;
 
-// ── Lấy danh sách ────────────────────────────────────────────────
+//  Lấy danh sách
 $stmt = $pdo->prepare("
     SELECT o.id, o.order_code, o.total_amount, o.status, o.payment_method,
            o.payment_status, o.shipping_method, o.created_at,
@@ -63,7 +61,7 @@ $stmt = $pdo->prepare("
 $stmt->execute($params);
 $orders = $stmt->fetchAll();
 
-// ── Thống kê nhanh ───────────────────────────────────────────────
+//  Thống kê nhanh
 $stats = $pdo->query("
     SELECT
         COUNT(*)                                                          AS total,
@@ -78,8 +76,8 @@ $stats = $pdo->query("
 ")->fetch();
 
 $baseUrl = url('admin/orders/list.php') . '?search=' . urlencode($search)
-         . '&status=' . urlencode($statusFilter)
-         . '&payment=' . urlencode($payFilter);
+    . '&status=' . urlencode($statusFilter)
+    . '&payment=' . urlencode($payFilter);
 ?>
 
 <!-- Content Header -->
@@ -106,16 +104,16 @@ $baseUrl = url('admin/orders/list.php') . '?search=' . urlencode($search)
         <div class="row mb-3">
             <?php
             $statCards = [
-                ['label'=>'Tổng đơn',      'val'=>$stats['total'],     'icon'=>'fa-list',         'color'=>'bg-secondary', 'key'=>''],
-                ['label'=>'Chờ xác nhận',  'val'=>$stats['pending'],   'icon'=>'fa-clock',        'color'=>'bg-warning',   'key'=>'pending'],
-                ['label'=>'Đã xác nhận',   'val'=>$stats['confirmed'], 'icon'=>'fa-check',        'color'=>'bg-info',      'key'=>'confirmed'],
-                ['label'=>'Đang giao',     'val'=>$stats['shipping'],  'icon'=>'fa-truck',        'color'=>'bg-primary',   'key'=>'shipping'],
-                ['label'=>'Đã giao',       'val'=>$stats['delivered'], 'icon'=>'fa-check-circle', 'color'=>'bg-success',   'key'=>'delivered'],
-                ['label'=>'Đã huỷ',        'val'=>$stats['cancelled'], 'icon'=>'fa-times-circle', 'color'=>'bg-danger',    'key'=>'cancelled'],
+                ['label' => 'Tổng đơn', 'val' => $stats['total'], 'icon' => 'fa-list', 'color' => 'bg-secondary', 'key' => ''],
+                ['label' => 'Chờ xác nhận', 'val' => $stats['pending'], 'icon' => 'fa-clock', 'color' => 'bg-warning', 'key' => 'pending'],
+                ['label' => 'Đã xác nhận', 'val' => $stats['confirmed'], 'icon' => 'fa-check', 'color' => 'bg-info', 'key' => 'confirmed'],
+                ['label' => 'Đang giao', 'val' => $stats['shipping'], 'icon' => 'fa-truck', 'color' => 'bg-primary', 'key' => 'shipping'],
+                ['label' => 'Đã giao', 'val' => $stats['delivered'], 'icon' => 'fa-check-circle', 'color' => 'bg-success', 'key' => 'delivered'],
+                ['label' => 'Đã huỷ', 'val' => $stats['cancelled'], 'icon' => 'fa-times-circle', 'color' => 'bg-danger', 'key' => 'cancelled'],
             ];
             foreach ($statCards as $card):
                 $cardUrl = url('admin/orders/list.php') . ($card['key'] !== '' ? '?status=' . $card['key'] : '');
-            ?>
+                ?>
             <div class="col-6 col-md-2 mb-2">
                 <a href="<?php echo $cardUrl; ?>" style="text-decoration:none;">
                     <div class="small-box <?php echo $card['color']; ?> shadow-sm mb-0">
@@ -153,18 +151,18 @@ $baseUrl = url('admin/orders/list.php') . '?search=' . urlencode($search)
 
                     <select name="status" id="status_filter" class="form-control mr-2 mb-2" onchange="this.form.submit()">
                         <option value="">-- Tất cả trạng thái --</option>
-                        <option value="pending"   <?php echo $statusFilter==='pending'   ? 'selected':''; ?>>Chờ xác nhận</option>
-                        <option value="confirmed" <?php echo $statusFilter==='confirmed' ? 'selected':''; ?>>Đã xác nhận</option>
-                        <option value="shipping"  <?php echo $statusFilter==='shipping'  ? 'selected':''; ?>>Đang giao</option>
-                        <option value="delivered" <?php echo $statusFilter==='delivered' ? 'selected':''; ?>>Đã giao</option>
-                        <option value="cancelled" <?php echo $statusFilter==='cancelled' ? 'selected':''; ?>>Đã huỷ</option>
+                        <option value="pending"   <?php echo $statusFilter === 'pending' ? 'selected' : ''; ?>>Chờ xác nhận</option>
+                        <option value="confirmed" <?php echo $statusFilter === 'confirmed' ? 'selected' : ''; ?>>Đã xác nhận</option>
+                        <option value="shipping"  <?php echo $statusFilter === 'shipping' ? 'selected' : ''; ?>>Đang giao</option>
+                        <option value="delivered" <?php echo $statusFilter === 'delivered' ? 'selected' : ''; ?>>Đã giao</option>
+                        <option value="cancelled" <?php echo $statusFilter === 'cancelled' ? 'selected' : ''; ?>>Đã huỷ</option>
                     </select>
 
                     <select name="payment" id="payment_filter" class="form-control mr-2 mb-2" onchange="this.form.submit()">
                         <option value="">-- Thanh toán --</option>
-                        <option value="unpaid"   <?php echo $payFilter==='unpaid'   ? 'selected':''; ?>>Chưa thanh toán</option>
-                        <option value="paid"     <?php echo $payFilter==='paid'     ? 'selected':''; ?>>Đã thanh toán</option>
-                        <option value="refunded" <?php echo $payFilter==='refunded' ? 'selected':''; ?>>Đã hoàn tiền</option>
+                        <option value="unpaid"   <?php echo $payFilter === 'unpaid' ? 'selected' : ''; ?>>Chưa thanh toán</option>
+                        <option value="paid"     <?php echo $payFilter === 'paid' ? 'selected' : ''; ?>>Đã thanh toán</option>
+                        <option value="refunded" <?php echo $payFilter === 'refunded' ? 'selected' : ''; ?>>Đã hoàn tiền</option>
                     </select>
 
                     <?php if ($search !== '' || $statusFilter !== '' || $payFilter !== ''): ?>
@@ -215,8 +213,8 @@ $baseUrl = url('admin/orders/list.php') . '?search=' . urlencode($search)
                                 <td class="text-center">
                                     <?php
                                     $payClass = [
-                                        'unpaid'   => 'badge-secondary',
-                                        'paid'     => 'badge-success',
+                                        'unpaid' => 'badge-secondary',
+                                        'paid' => 'badge-success',
                                         'refunded' => 'badge-warning',
                                     ][$order['payment_status']] ?? 'badge-secondary';
                                     ?>

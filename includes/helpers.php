@@ -1,9 +1,6 @@
 <?php
 
-/**
- * Helper Functions - WinK Shoe Store
- * Các hàm tiện ích dùng chung cho toàn bộ hệ thống
- */
+/** Các hàm tiện ích dùng chung cho toàn bộ hệ thống */
 
 // =====================================================
 // HÀM BẢO MẬT & ESCAPE
@@ -204,8 +201,6 @@ function getCurrentUserAvatar()
 
 /**
  * Format số tiền VNĐ
- * @param float $amount Số tiền
- * @return string
  */
 function formatPrice($amount)
 {
@@ -214,9 +209,6 @@ function formatPrice($amount)
 
 /**
  * Format ngày giờ tiếng Việt
- * @param string $datetime Chuỗi ngày giờ
- * @param string $format Format hiển thị
- * @return string
  */
 function formatDate($datetime, $format = 'd/m/Y H:i')
 {
@@ -227,8 +219,6 @@ function formatDate($datetime, $format = 'd/m/Y H:i')
 
 /**
  * Tạo slug từ chuỗi tiếng Việt
- * @param string $string Chuỗi gốc
- * @return string Slug
  */
 function createSlug($string)
 {
@@ -381,7 +371,6 @@ function createSlug($string)
 
 /**
  * Tạo mã đơn hàng
- * @return string VD: WK20260923001
  */
 function generateOrderCode()
 {
@@ -403,9 +392,6 @@ function generateOrderCode()
 
 /**
  * Upload hình ảnh an toàn
- * @param array $file $_FILES['input_name']
- * @param string $uploadDir Thư mục upload
- * @return array ['success' => bool, 'filename' => string, 'error' => string]
  */
 function uploadImage($file, $uploadDir)
 {
@@ -469,9 +455,6 @@ function uploadImage($file, $uploadDir)
 
 /**
  * Xóa file ảnh
- * @param string $filename Tên file
- * @param string $uploadDir Thư mục chứa file
- * @return bool
  */
 function deleteImage($filename, $uploadDir)
 {
@@ -488,8 +471,6 @@ function deleteImage($filename, $uploadDir)
 
 /**
  * Validate email
- * @param string $email
- * @return bool
  */
 function isValidEmail($email)
 {
@@ -498,8 +479,6 @@ function isValidEmail($email)
 
 /**
  * Validate số điện thoại Việt Nam
- * @param string $phone
- * @return bool
  */
 function isValidPhone($phone)
 {
@@ -508,8 +487,6 @@ function isValidPhone($phone)
 
 /**
  * Validate mật khẩu (tối thiểu 6 ký tự)
- * @param string $password
- * @return bool
  */
 function isValidPassword($password)
 {
@@ -518,8 +495,6 @@ function isValidPassword($password)
 
 /**
  * Lấy text trạng thái đơn hàng
- * @param string $status
- * @return string
  */
 function getOrderStatusText($status)
 {
@@ -535,8 +510,6 @@ function getOrderStatusText($status)
 
 /**
  * Lấy class badge trạng thái đơn hàng
- * @param string $status
- * @return string
  */
 function getOrderStatusBadge($status)
 {
@@ -552,8 +525,6 @@ function getOrderStatusBadge($status)
 
 /**
  * Lấy text phương thức thanh toán
- * @param string $method
- * @return string
  */
 function getPaymentMethodText($method)
 {
@@ -566,8 +537,6 @@ function getPaymentMethodText($method)
 
 /**
  * Lấy text trạng thái thanh toán
- * @param string $status
- * @return string
  */
 function getPaymentStatusText($status)
 {
@@ -581,7 +550,6 @@ function getPaymentStatusText($status)
 
 /**
  * Lấy số lượng sản phẩm trong giỏ hàng
- * @return int
  */
 function getCartItemCount()
 {
@@ -601,7 +569,6 @@ function getCartItemCount()
 
 /**
  * Lấy số lượng wishlist
- * @return int
  */
 function getWishlistCount()
 {
@@ -616,7 +583,6 @@ function getWishlistCount()
 
 /**
  * Lấy số tin nhắn chat chưa đọc của người dùng hiện tại (tin từ admin)
- * @return int
  */
 function getChatUnreadCount()
 {
@@ -635,9 +601,6 @@ function getChatUnreadCount()
 
 /**
  * Xử lý ảnh đính kèm trong tin nhắn chat ($_FILES['image'])
- * Không chọn ảnh vẫn trả về success với filename = null
- * @param string $field Tên input file
- * @return array ['success' => bool, 'filename' => string|null, 'error' => string]
  */
 function processChatImageUpload($field = 'image')
 {
@@ -655,8 +618,6 @@ function processChatImageUpload($field = 'image')
 
 /**
  * URL đầy đủ của ảnh chat (null nếu tin nhắn không có ảnh)
- * @param string|null $filename
- * @return string|null
  */
 function chatImageUrl($filename)
 {
@@ -675,9 +636,6 @@ function chatPreviewText($message, $hasImage)
 
 /**
  * hàm phân trang
- *  $currentPage Trang hiện tại
- *  $totalPages Tổng số trang
- *  $baseUrl URL cơ sở
  */
 function renderPagination($currentPage, $totalPages, $baseUrl)
 {

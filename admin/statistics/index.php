@@ -1,17 +1,13 @@
 <?php
 
-/**
- * Admin - Trang Thống kê / Báo cáo
- * WinK Shoe Store
- */
+/** Admin - Trang Thống kê / Báo cáo */
 $pageTitle = 'Thống kê - WinK Admin';
 include dirname(__DIR__) . '/includes/admin_header.php';
 
 $pdo = getDBConnection();
 
-// ══════════════════════════════════════════════════════════════════
 // BỘ LỌC THỜI GIAN
-// ══════════════════════════════════════════════════════════════════
+
 $period = $_GET['period'] ?? 'month';  // today | week | month | year | custom
 $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
 $dateTo = $_GET['date_to'] ?? date('Y-m-d');
@@ -45,9 +41,7 @@ switch ($period) {
 $tsFrom = $dateFrom . ' 00:00:00';
 $tsTo = $dateTo . ' 23:59:59';
 
-// ══════════════════════════════════════════════════════════════════
 // KPI TỔNG QUAN (trong khoảng thời gian)
-// ══════════════════════════════════════════════════════════════════
 $kpi = $pdo->prepare("
     SELECT
         COUNT(*)                                                        AS total_orders,
@@ -92,7 +86,7 @@ $ordersChange = calcChange($kpi['total_orders'], $kpiPrev['total_orders']);
 
 // ══════════════════════════════════════════════════════════════════
 // BIỂU ĐỒ: DOANH THU THEO THỜI GIAN
-// ══════════════════════════════════════════════════════════════════
+
 // Nhóm theo ngày nếu <= 31 ngày, theo tuần nếu <= 90 ngày, theo tháng nếu > 90
 $diffDays = (strtotime($dateTo) - strtotime($dateFrom)) / 86400;
 
@@ -138,9 +132,7 @@ foreach ($chartRows as $row) {
     $chartOrders[] = (int) $row['orders'];
 }
 
-// ══════════════════════════════════════════════════════════════════
 // BIỂU ĐỒ: TRẠNG THÁI ĐƠN HÀNG (Donut)
-// ══════════════════════════════════════════════════════════════════
 $statusData = $pdo->prepare('
     SELECT status, COUNT(*) as cnt
     FROM orders
@@ -155,9 +147,7 @@ $statusKeys = ['pending', 'confirmed', 'shipping', 'delivered', 'cancelled'];
 $statusColors = ['#ffc107', '#17a2b8', '#007bff', '#28a745', '#dc3545'];
 $statusCounts = array_map(fn($k) => (int) ($statusRows[$k] ?? 0), $statusKeys);
 
-// ══════════════════════════════════════════════════════════════════
 // BIỂU ĐỒ: PHƯƠNG THỨC THANH TOÁN (Pie)
-// ══════════════════════════════════════════════════════════════════
 $paymentData = $pdo->prepare('
     SELECT payment_method, COUNT(*) as cnt
     FROM orders
@@ -173,9 +163,7 @@ $payColors = ['#6c757d', '#0066cc'];
 
 $payCounts = array_map(fn($k) => (int) ($paymentRows[$k] ?? 0), $payKeys);
 
-// ══════════════════════════════════════════════════════════════════
 // TOP 10 SẢN PHẨM BÁN CHẠY
-// ══════════════════════════════════════════════════════════════════
 $topProducts = $pdo->prepare("
     SELECT p.id, p.name, p.thumbnail, p.slug,
            SUM(oi.quantity)  AS total_qty,
@@ -193,9 +181,7 @@ $topProducts = $pdo->prepare("
 $topProducts->execute([$tsFrom, $tsTo]);
 $topProducts = $topProducts->fetchAll();
 
-// ══════════════════════════════════════════════════════════════════
 // TOP 10 DANH MỤC
-// ══════════════════════════════════════════════════════════════════
 $topCategories = $pdo->prepare("
     SELECT c.name, SUM(oi.quantity) AS total_qty, SUM(oi.subtotal) AS total_revenue
     FROM order_items oi
@@ -214,9 +200,7 @@ $topCategoryRows = $topCategories->fetchAll();
 $catLabels = array_column($topCategoryRows, 'name');
 $catRevenues = array_map(fn($r) => (float) $r['total_revenue'], $topCategoryRows);
 
-// ══════════════════════════════════════════════════════════════════
 // TOP 10 KHÁCH HÀNG
-// ══════════════════════════════════════════════════════════════════
 $topCustomers = $pdo->prepare("
     SELECT u.id, u.full_name, u.email, u.avatar,
            COUNT(o.id)          AS order_count,
@@ -232,9 +216,7 @@ $topCustomers = $pdo->prepare("
 $topCustomers->execute([$tsFrom, $tsTo]);
 $topCustomers = $topCustomers->fetchAll();
 
-// ══════════════════════════════════════════════════════════════════
 // TỔNG HỢP KHO / TỒN KHO
-// ══════════════════════════════════════════════════════════════════
 $inventoryStats = $pdo->query('
     SELECT
         COUNT(DISTINCT product_id)                                          AS total_products,
@@ -278,9 +260,9 @@ $revByPay = $revenueByPayment->fetchAll(PDO::FETCH_KEY_PAIR);
 <section class="content">
 <div class="container-fluid">
 
-<!-- ════════════════════════════════════════════════════════
+<!-- 
      BỘ LỌC THỜI GIAN
-════════════════════════════════════════════════════════ -->
+ -->
 <div class="card shadow-sm mb-4" style="border-radius:12px;">
     <div class="card-body py-3">
         <form method="GET" class="d-flex flex-wrap align-items-center gap-2" id="filterForm">
@@ -329,9 +311,9 @@ $revByPay = $revenueByPayment->fetchAll(PDO::FETCH_KEY_PAIR);
     </div>
 </div>
 
-<!-- ════════════════════════════════════════════════════════
+<!-- 
      KPI CARDS
-════════════════════════════════════════════════════════ -->
+ -->
 <div class="row mb-4">
     <!-- Doanh thu -->
     <div class="col-lg-3 col-md-6 mb-3">
@@ -382,9 +364,9 @@ $revByPay = $revenueByPayment->fetchAll(PDO::FETCH_KEY_PAIR);
     </div>
 </div>
 
-<!-- ════════════════════════════════════════════════════════
+<!-- 
      ROW 1: Biểu đồ doanh thu theo thời gian
-════════════════════════════════════════════════════════ -->
+ -->
 <div class="row mb-4">
     <div class="col-lg-8 mb-4">
         <div class="card shadow-sm h-100" style="border-radius:12px;">
@@ -441,9 +423,9 @@ $revByPay = $revenueByPayment->fetchAll(PDO::FETCH_KEY_PAIR);
     </div>
 </div>
 
-<!-- ════════════════════════════════════════════════════════
+<!-- 
      ROW 2: Phương thức thanh toán + Danh mục
-════════════════════════════════════════════════════════ -->
+ -->
 <div class="row mb-4">
     <!-- Phương thức thanh toán -->
     <div class="col-lg-4 mb-4">
@@ -495,9 +477,8 @@ $revByPay = $revenueByPayment->fetchAll(PDO::FETCH_KEY_PAIR);
     </div>
 </div>
 
-<!-- ════════════════════════════════════════════════════════
-     ROW 3: Top sản phẩm + Top khách hàng
-════════════════════════════════════════════════════════ -->
+<!-- 
+     ROW 3: Top sản phẩm + Top khách hàng -->
 <div class="row mb-4">
     <!-- Top sản phẩm bán chạy -->
     <div class="col-lg-7 mb-4">
@@ -625,9 +606,8 @@ $revByPay = $revenueByPayment->fetchAll(PDO::FETCH_KEY_PAIR);
     </div>
 </div>
 
-<!-- ════════════════════════════════════════════════════════
-     ROW 4: Tồn kho snapshot
-════════════════════════════════════════════════════════ -->
+<!--
+     ROW 4: Tồn kho snapshot -->
 <div class="row mb-4">
     <div class="col-12">
         <div class="card shadow-sm" style="border-radius:12px;">
@@ -668,12 +648,11 @@ $revByPay = $revenueByPayment->fetchAll(PDO::FETCH_KEY_PAIR);
     </div>
 </div>
 
-</div><!-- /.container-fluid -->
+</div>
 </section>
 
-<!-- ════════════════════════════════════════════════════════
-     CSS
-════════════════════════════════════════════════════════ -->
+<!--
+     CSS -->
 <style>
 /* ── KPI Cards ── */
 .kpi-card {
@@ -763,9 +742,8 @@ body.dark-mode .inventory-stat-label { color: #aaa; }
 body.dark-mode .inventory-stat-box { background: #1e2235; }
 </style>
 
-<!-- ════════════════════════════════════════════════════════
-     CHARTS (Chart.js)
-════════════════════════════════════════════════════════ -->
+<!--
+     CHARTS (Chart.js) -->
 <script>
 // ── Data from PHP ─────────────────────────────────────────
 const chartLabels  = <?php echo json_encode($chartLabels); ?>;
@@ -785,7 +763,7 @@ const catRevenues = <?php echo json_encode($catRevenues); ?>;
 
 
 
-// ── 1. Revenue & Orders Line/Bar Chart ───────────────────
+//  1. Revenue & Orders Line/Bar Chart 
 let revenueChart;
 function buildRevenueChart(mode) {
     const ctx = document.getElementById('revenueChart');
@@ -878,7 +856,7 @@ function switchChart(mode) {
     buildRevenueChart(mode);
 }
 
-// ── 2. Status Bar Chart ───────────────────────────────────
+//  2. Status Bar Chart 
 function buildStatusChart() {
     const ctx = document.getElementById('statusChart');
     if (!ctx) return;
@@ -907,7 +885,7 @@ function buildStatusChart() {
     });
 }
 
-// ── 3. Payment Bar Chart ──────────────────────────────────
+//  3. Payment Bar Chart 
 function buildPaymentChart() {
     const ctx = document.getElementById('paymentChart');
     if (!ctx) return;
@@ -936,7 +914,7 @@ function buildPaymentChart() {
     });
 }
 
-// ── 4. Category Bar ───────────────────────────────────────
+//  4. Category Bar 
 function buildCategoryChart() {
     const ctx = document.getElementById('categoryChart');
     if (!ctx) return;
@@ -979,8 +957,7 @@ function buildCategoryChart() {
     });
 }
 
-// ── Init all charts ─────────────────────────────────────────────
-// Dùng window.onload để đảm bảo Chart.js (load ở footer) đã sẵn sàng
+
 window.addEventListener('load', () => {
     if (typeof Chart === 'undefined') {
         console.error('Chart.js chưa được tải!');

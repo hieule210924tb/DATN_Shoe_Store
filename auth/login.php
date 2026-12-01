@@ -1,5 +1,5 @@
 <?php
-/** Trang Đăng Nhập - WinK Shoe Store */
+/** Trang Đăng Nhập */
 require_once dirname(__DIR__) . '/config/config.php';
 
 // Nếu đã đăng nhập thì chuyển hướng

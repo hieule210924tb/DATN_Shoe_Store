@@ -1,12 +1,5 @@
 <?php
-/**
- * Quên mật khẩu - WinK Shoe Store
- *
- * Quy trình 3 bước (trạng thái lưu trong $_SESSION['pw_reset']):
- *   1. email  : Nhập email -> sinh OTP 6 số, lưu hash vào users.reset_token, gửi qua Gmail SMTP
- *   2. otp    : Nhập OTP (tối đa OTP_MAX_ATTEMPTS lần, hiệu lực OTP_EXPIRE_MINUTES phút)
- *   3. reset  : Đặt mật khẩu mới
- */
+/** Quên mật khẩu - WinK Shoe Store */
 require_once dirname(__DIR__) . '/config/config.php';
 require_once ROOT_PATH . '/includes/mailer.php';
 
@@ -15,18 +8,24 @@ if (isLoggedIn()) {
     redirect(url('auth/change_password.php'));
 }
 
-$pdo    = getDBConnection();
-$self   = url('auth/forgot_password.php');
+$pdo = getDBConnection();
+$self = url('auth/forgot_password.php');
 $errors = [];
-$state  = $_SESSION['pw_reset'] ?? null;
+$state = $_SESSION['pw_reset'] ?? null;
 
-/** Hủy quy trình, quay lại bước 1 */
-function resetFlow() {
+/**
+ * Hủy quy trình, quay lại bước 1
+ */
+function resetFlow()
+{
     unset($_SESSION['pw_reset']);
 }
 
-/** Che bớt email: nguyenvana@gmail.com -> ng*******a@gmail.com */
-function maskEmail($email) {
+/**
+ * Che bớt email
+ */
+function maskEmail($email)
+{
     [$name, $domain] = array_pad(explode('@', $email, 2), 2, '');
     $len = mb_strlen($name);
     if ($len <= 2) {
@@ -35,22 +34,18 @@ function maskEmail($email) {
     return mb_substr($name, 0, 2) . str_repeat('*', max(1, $len - 3)) . mb_substr($name, -1) . '@' . $domain;
 }
 
-/**
- * Sinh và gửi OTP cho user trong $state
- * - Nếu email không tồn tại / bị khóa: không gửi gì nhưng vẫn coi như thành công (tránh dò email)
- * - Nếu vừa gửi trong OTP_RESEND_SECONDS giây: giữ mã cũ, không gửi lại (chống spam)
- */
-function issueOtp(PDO $pdo, array &$state, &$error) {
+function issueOtp(PDO $pdo, array &$state, &$error)
+{
     if (!empty($state['user_id'])) {
         $recentSeconds = OTP_EXPIRE_MINUTES * 60 - OTP_RESEND_SECONDS;
-        $stmt = $pdo->prepare("SELECT reset_token IS NOT NULL AND reset_token_expiry > DATE_ADD(NOW(), INTERVAL ? SECOND) AS recent FROM users WHERE id = ?");
+        $stmt = $pdo->prepare('SELECT reset_token IS NOT NULL AND reset_token_expiry > DATE_ADD(NOW(), INTERVAL ? SECOND) AS recent FROM users WHERE id = ?');
         $stmt->execute([$recentSeconds, $state['user_id']]);
         $recent = (bool) $stmt->fetchColumn();
 
         if (!$recent) {
             $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
-            $stmt = $pdo->prepare("UPDATE users SET reset_token = ?, reset_token_expiry = DATE_ADD(NOW(), INTERVAL ? MINUTE) WHERE id = ?");
+            $stmt = $pdo->prepare('UPDATE users SET reset_token = ?, reset_token_expiry = DATE_ADD(NOW(), INTERVAL ? MINUTE) WHERE id = ?');
             $stmt->execute([password_hash($otp, PASSWORD_DEFAULT), OTP_EXPIRE_MINUTES, $state['user_id']]);
 
             $mailError = null;
@@ -63,7 +58,8 @@ function issueOtp(PDO $pdo, array &$state, &$error) {
             );
 
             if (!$sent) {
-                $pdo->prepare("UPDATE users SET reset_token = NULL, reset_token_expiry = NULL WHERE id = ?")
+                $pdo
+                    ->prepare('UPDATE users SET reset_token = NULL, reset_token_expiry = NULL WHERE id = ?')
                     ->execute([$state['user_id']]);
                 $error = isMailConfigured()
                     ? 'Không thể gửi email lúc này. Vui lòng thử lại sau.'
@@ -74,7 +70,7 @@ function issueOtp(PDO $pdo, array &$state, &$error) {
     }
 
     $state['last_sent'] = time();
-    $state['attempts']  = 0;
+    $state['attempts'] = 0;
     return true;
 }
 
@@ -111,17 +107,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (empty($errors)) {
-            $stmt = $pdo->prepare("SELECT id, full_name, status FROM users WHERE email = ?");
+            $stmt = $pdo->prepare('SELECT id, full_name, status FROM users WHERE email = ?');
             $stmt->execute([$email]);
             $user = $stmt->fetch();
 
             $newState = [
-                'email'       => $email,
-                'user_id'     => ($user && $user['status'] === 'active') ? (int) $user['id'] : null,
-                'name'        => $user['full_name'] ?? '',
-                'step'        => 'otp',
-                'attempts'    => 0,
-                'last_sent'   => 0,
+                'email' => $email,
+                'user_id' => ($user && $user['status'] === 'active') ? (int) $user['id'] : null,
+                'name' => $user['full_name'] ?? '',
+                'step' => 'otp',
+                'attempts' => 0,
+                'last_sent' => 0,
                 'verified_at' => 0,
             ];
 
@@ -133,7 +129,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors['general'] = $mailError;
         }
     }
-
     // Bước 2: gửi lại mã
     elseif ($action === 'resend') {
         if (!$state || $state['step'] !== 'otp') {
@@ -152,7 +147,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors['general'] = $mailError;
         }
     }
-
     // Bước 2: xác thực mã
     elseif ($action === 'verify') {
         if (!$state || $state['step'] !== 'otp') {
@@ -165,10 +159,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $state['attempts']++;
             $verified = false;
-            $expired  = false;
+            $expired = false;
 
             if (!empty($state['user_id'])) {
-                $stmt = $pdo->prepare("SELECT reset_token, reset_token_expiry > NOW() AS valid FROM users WHERE id = ?");
+                $stmt = $pdo->prepare('SELECT reset_token, reset_token_expiry > NOW() AS valid FROM users WHERE id = ?');
                 $stmt->execute([$state['user_id']]);
                 $row = $stmt->fetch();
 
@@ -181,21 +175,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($verified) {
                 // OTP chỉ dùng 1 lần
-                $pdo->prepare("UPDATE users SET reset_token = NULL, reset_token_expiry = NULL WHERE id = ?")
+                $pdo
+                    ->prepare('UPDATE users SET reset_token = NULL, reset_token_expiry = NULL WHERE id = ?')
                     ->execute([$state['user_id']]);
                 session_regenerate_id(true);
-                $state['step']        = 'reset';
+                $state['step'] = 'reset';
                 $state['verified_at'] = time();
                 $_SESSION['pw_reset'] = $state;
                 redirect($self);
             }
 
             if ($expired && !empty($state['user_id'])) {
-                $state['attempts']--; // không tính lần thử khi mã đã hết hạn
+                $state['attempts']--;  // không tính lần thử khi mã đã hết hạn
                 $errors['otp'] = 'Mã xác thực đã hết hạn. Vui lòng bấm "Gửi lại mã".';
             } elseif ($state['attempts'] >= OTP_MAX_ATTEMPTS) {
                 if (!empty($state['user_id'])) {
-                    $pdo->prepare("UPDATE users SET reset_token = NULL, reset_token_expiry = NULL WHERE id = ?")
+                    $pdo
+                        ->prepare('UPDATE users SET reset_token = NULL, reset_token_expiry = NULL WHERE id = ?')
                         ->execute([$state['user_id']]);
                 }
                 resetFlow();
@@ -208,14 +204,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['pw_reset'] = $state;
         }
     }
-
     // Bước 3: đặt mật khẩu mới
     elseif ($action === 'reset') {
         if (!$state || $state['step'] !== 'reset' || empty($state['user_id'])) {
             resetFlow();
             redirect($self);
         }
-        $newPassword     = $_POST['new_password'] ?? '';
+        $newPassword = $_POST['new_password'] ?? '';
         $confirmPassword = $_POST['confirm_password'] ?? '';
 
         if ($newPassword === '') {
@@ -230,7 +225,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (empty($errors)) {
-            $stmt = $pdo->prepare("UPDATE users SET password = ?, reset_token = NULL, reset_token_expiry = NULL WHERE id = ?");
+            $stmt = $pdo->prepare('UPDATE users SET password = ?, reset_token = NULL, reset_token_expiry = NULL WHERE id = ?');
             $stmt->execute([password_hash($newPassword, PASSWORD_DEFAULT), $state['user_id']]);
 
             resetFlow();
@@ -241,10 +236,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $state = $_SESSION['pw_reset'] ?? null;
-$step  = $state['step'] ?? 'email';
+$step = $state['step'] ?? 'email';
 $stepIndex = ['email' => 1, 'otp' => 2, 'reset' => 3][$step];
 
-$otpRemaining    = $state ? max(0, $state['last_sent'] + OTP_EXPIRE_MINUTES * 60 - time()) : 0;
+$otpRemaining = $state ? max(0, $state['last_sent'] + OTP_EXPIRE_MINUTES * 60 - time()) : 0;
 $resendRemaining = $state ? max(0, $state['last_sent'] + OTP_RESEND_SECONDS - time()) : 0;
 
 $fieldClass = function ($key) use ($errors) {
@@ -252,9 +247,9 @@ $fieldClass = function ($key) use ($errors) {
 };
 
 $stepMeta = [
-    1 => ['icon' => 'fa-envelope-open-text', 'title' => 'Quên mật khẩu?',   'lead' => 'Đừng lo! Nhập email đã đăng ký, chúng tôi sẽ gửi mã xác thực để bạn đặt lại mật khẩu.'],
-    2 => ['icon' => 'fa-shield-halved',     'title' => 'Xác thực email',    'lead' => 'Nhập mã gồm 6 chữ số vừa được gửi tới hộp thư của bạn.'],
-    3 => ['icon' => 'fa-key',               'title' => 'Mật khẩu mới',      'lead' => 'Gần xong rồi! Hãy tạo một mật khẩu mạnh mà bạn chưa từng sử dụng.'],
+    1 => ['icon' => 'fa-envelope-open-text', 'title' => 'Quên mật khẩu?', 'lead' => 'Đừng lo! Nhập email đã đăng ký, chúng tôi sẽ gửi mã xác thực để bạn đặt lại mật khẩu.'],
+    2 => ['icon' => 'fa-shield-halved', 'title' => 'Xác thực email', 'lead' => 'Nhập mã gồm 6 chữ số vừa được gửi tới hộp thư của bạn.'],
+    3 => ['icon' => 'fa-key', 'title' => 'Mật khẩu mới', 'lead' => 'Gần xong rồi! Hãy tạo một mật khẩu mạnh mà bạn chưa từng sử dụng.'],
 ];
 $meta = $stepMeta[$stepIndex];
 
@@ -301,7 +296,7 @@ $_v = '?v=' . time();
                     $steps = [1 => ['Nhập email', 'Email đã đăng ký'], 2 => ['Xác thực OTP', 'Mã 6 số qua email'], 3 => ['Mật khẩu mới', 'Tạo mật khẩu an toàn']];
                     foreach ($steps as $i => [$title, $desc]):
                         $cls = $i < $stepIndex ? 'done' : ($i === $stepIndex ? 'active' : '');
-                    ?>
+                        ?>
                         <li class="<?php echo $cls; ?>">
                             <span class="fp-step-dot"><?php echo $i < $stepIndex ? '<i class="fas fa-check"></i>' : $i; ?></span>
                             <span><strong><?php echo $title; ?></strong><small><?php echo $desc; ?></small></span>

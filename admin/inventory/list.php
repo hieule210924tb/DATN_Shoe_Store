@@ -1,22 +1,19 @@
 <?php
 
-/**
- * Admin - Quản lý Tồn kho
- * WinK Shoe Store
- */
+//  Admin - Quản lý Tồn kho
+
 $pageTitle = 'Quản lý Tồn kho - WinK Admin';
 include dirname(__DIR__) . '/includes/admin_header.php';
 
 $pdo = getDBConnection();
 
-// ── Tham số lọc / tìm kiếm / phân trang ─────────────────────────
+//  Tham số lọc / tìm kiếm / phân trang
 $search = trim($_GET['search'] ?? '');
 $stockFilter = $_GET['stock'] ?? '';  // '' | 'in_stock' | 'low_stock' | 'out_of_stock'
 $catFilter = (int) ($_GET['cat'] ?? 0);
 $perPage = 20;
 $currentPage = max(1, (int) ($_GET['page'] ?? 1));
 
-// ── WHERE clause ─────────────────────────────────────────────────
 $where = ['p.status = "active"'];
 $params = [];
 
@@ -38,7 +35,7 @@ if ($catFilter > 0) {
 
 $whereSQL = 'WHERE ' . implode(' AND ', $where);
 
-// ── Đếm tổng ─────────────────────────────────────────────────────
+//  Đếm tổng
 $countStmt = $pdo->prepare("
     SELECT COUNT(*)
     FROM product_variants pv
@@ -51,7 +48,7 @@ $totalPages = max(1, ceil($totalItems / $perPage));
 $currentPage = min($currentPage, $totalPages);
 $offset = ($currentPage - 1) * $perPage;
 
-// ── Lấy danh sách biến thể ───────────────────────────────────────
+// ── Lấy danh sách biến thể
 $stmt = $pdo->prepare("
     SELECT pv.id, pv.product_id, pv.size, pv.color, pv.stock_quantity, pv.sku, pv.status,
            p.name AS product_name, p.thumbnail AS product_thumb, p.slug AS product_slug,
@@ -66,7 +63,7 @@ $stmt = $pdo->prepare("
 $stmt->execute($params);
 $variants = $stmt->fetchAll();
 
-// ── Thống kê nhanh ───────────────────────────────────────────────
+// ── Thống kê nhanh
 $stats = $pdo->query("
     SELECT
         COUNT(*)                                                          AS total_variants,
@@ -80,7 +77,7 @@ $stats = $pdo->query("
     WHERE p.status = 'active'
 ")->fetch();
 
-// ── Danh mục cho filter ──────────────────────────────────────────
+// ── Danh mục cho filter
 $categories = $pdo->query("SELECT id, name FROM categories WHERE status='active' ORDER BY name")->fetchAll();
 
 $baseUrl = url('admin/inventory/list.php')

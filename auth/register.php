@@ -1,7 +1,7 @@
 <?php
-/**
- * Trang Đăng Ký - WinK Shoe Store
- */
+
+//  Trang Đăng Ký
+
 require_once dirname(__DIR__) . '/config/config.php';
 
 // Nếu đã đăng nhập thì chuyển hướng
@@ -24,14 +24,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $old['phone'] = trim($_POST['phone'] ?? '');
     $password = $_POST['password'] ?? '';
     $confirmPassword = $_POST['confirm_password'] ?? '';
-    
+
     // Validate họ tên
     if (empty($old['full_name'])) {
         $errors['full_name'] = 'Vui lòng nhập họ tên.';
     } elseif (mb_strlen($old['full_name']) < 2 || mb_strlen($old['full_name']) > 100) {
         $errors['full_name'] = 'Họ tên phải từ 2 đến 100 ký tự.';
     }
-    
+
     // Validate email
     if (empty($old['email'])) {
         $errors['email'] = 'Vui lòng nhập email.';
@@ -40,44 +40,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         // Kiểm tra email đã tồn tại
         $pdo = getDBConnection();
-        $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
+        $stmt = $pdo->prepare('SELECT id FROM users WHERE email = ?');
         $stmt->execute([$old['email']]);
         if ($stmt->fetch()) {
             $errors['email'] = 'Email này đã được sử dụng.';
         }
     }
-    
+
     // Validate số điện thoại
     if (empty($old['phone'])) {
         $errors['phone'] = 'Vui lòng nhập số điện thoại.';
     } elseif (!isValidPhone($old['phone'])) {
         $errors['phone'] = 'Số điện thoại không hợp lệ (VD: 0912345678).';
     }
-    
+
     // Validate mật khẩu
     if (empty($password)) {
         $errors['password'] = 'Vui lòng nhập mật khẩu.';
     } elseif (!isValidPassword($password)) {
         $errors['password'] = 'Mật khẩu phải có ít nhất 6 ký tự.';
     }
-    
+
     // Validate xác nhận mật khẩu
     if (empty($confirmPassword)) {
         $errors['confirm_password'] = 'Vui lòng xác nhận mật khẩu.';
     } elseif ($password !== $confirmPassword) {
         $errors['confirm_password'] = 'Mật khẩu xác nhận không khớp.';
     }
-    
+
     // Nếu không có lỗi thì tạo tài khoản
     if (empty($errors)) {
         $pdo = getDBConnection();
         $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-        
+
         $stmt = $pdo->prepare("
             INSERT INTO users (full_name, email, password, phone, role, status) 
             VALUES (?, ?, ?, ?, 'user', 'active')
         ");
-        
+
         try {
             $stmt->execute([$old['full_name'], $old['email'], $hashedPassword, $old['phone']]);
             setFlashMessage('success', 'Đăng ký thành công! Vui lòng đăng nhập.');

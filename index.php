@@ -58,9 +58,9 @@ $brands = $stmtBrands->fetchAll();
 include __DIR__ . '/includes/header.php';
 ?>
 
-<!-- ═══════════════════════════════════════
-     HERO BANNER — Full-bleed cinematic slider
-     ═══════════════════════════════════════ -->
+
+  <!-- HERO BANNER  -->
+    
 <section class="hp-hero">
     <div id="heroBanner" class="carousel slide hp-carousel" data-bs-ride="carousel" data-bs-interval="5500">
 

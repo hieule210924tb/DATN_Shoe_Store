@@ -35,7 +35,7 @@ if ($replyFilter === 'yes') {
 
 $whereSQL = implode(' AND ', $where);
 
-// ── Đếm tổng ─────────────────────────────────────────────────────
+//  Đếm tổng
 $countStmt = $pdo->prepare("
     SELECT COUNT(*)
     FROM product_reviews pr
@@ -49,7 +49,7 @@ $totalPages = max(1, ceil($totalRows / $perPage));
 $currentPage = min($currentPage, $totalPages);
 $offset = ($currentPage - 1) * $perPage;
 
-// ── Lấy danh sách ────────────────────────────────────────────────
+//  Lấy danh sách
 $stmt = $pdo->prepare("
     SELECT pr.id, pr.rating, pr.content, pr.image, pr.created_at,
            pr.admin_reply, pr.reply_at, pr.admin_id,
@@ -65,7 +65,7 @@ $stmt = $pdo->prepare("
 $stmt->execute($params);
 $reviews = $stmt->fetchAll();
 
-// ── Thống kê tổng quan ────────────────────────────────────────────
+//  Thống kê tổng quan
 $stats = $pdo->query('
     SELECT
         COUNT(*)                                              AS total,
@@ -107,7 +107,7 @@ $baseUrl = url('admin/reviews/list.php')
 <section class="content">
     <div class="container-fluid">
 
-        <!-- ── Thống kê tổng quan ───────────────────────────────── -->
+        <!--  Thống kê tổng quan  -->
         <div class="row mb-4">
             <div class="col-md-3 col-6 mb-3">
                 <div class="info-box shadow-sm" style="border-radius:12px;">
@@ -158,7 +158,7 @@ $baseUrl = url('admin/reviews/list.php')
             </div>
         </div>
 
-        <!-- ── Biểu đồ phân bố sao ──────────────────────────────── -->
+        <!--  Biểu đồ phân bố sao  -->
         <?php if ($stats['total'] > 0): ?>
         <div class="card shadow-sm mb-4" style="border-radius:12px;">
             <div class="card-header">
@@ -183,7 +183,7 @@ $baseUrl = url('admin/reviews/list.php')
         </div>
         <?php endif; ?>
 
-        <!-- ── Card danh sách ───────────────────────────────────── -->
+        <!--  Card danh sách  -->
         <div class="card shadow-sm" style="border-radius:12px;">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h3 class="card-title mb-0">
@@ -376,9 +376,9 @@ $baseUrl = url('admin/reviews/list.php')
     </div>
 </section>
 
-<!-- ════════════════════════════════════════════════════════
+<!-- 
      MODAL XEM CHI TIẾT ĐÁNH GIÁ
-════════════════════════════════════════════════════════ -->
+ -->
 <div class="modal fade" id="reviewDetailModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content" style="border-radius:14px;overflow:hidden;">
@@ -440,9 +440,7 @@ $baseUrl = url('admin/reviews/list.php')
     </div>
 </div>
 
-<!-- ════════════════════════════════════════════════════════
-     MODAL PHẢN HỒI ĐÁNH GIÁ
-════════════════════════════════════════════════════════ -->
+<!--  MODAL PHẢN HỒI ĐÁNH GIÁ -->
 <div class="modal fade" id="replyModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered" style="max-width:560px;">
         <div class="modal-content" style="border-radius:14px;overflow:hidden;border:none;box-shadow:0 20px 60px rgba(0,0,0,.15);">
@@ -506,7 +504,7 @@ $baseUrl = url('admin/reviews/list.php')
 </div>
 
 <script>
-// ── View Review Detail ────────────────────────────────────
+//  View Review Detail 
 function viewReview(rv) {
     document.getElementById('dUserAvatar').src  = rv.avatar ? '<?php echo AVATAR_UPLOAD_URL; ?>/' + rv.avatar : '<?php echo asset('images/default/default-avatar.png'); ?>';
     document.getElementById('dUserName').textContent   = rv.full_name;
@@ -543,7 +541,7 @@ function viewReview(rv) {
 
 
 
-// ── Reply Modal ───────────────────────────────────────────
+//  Reply Modal 
 let _currentReviewId = null;
 
 function openReplyModal(reviewId, existingReply, customerName) {

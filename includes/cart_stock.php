@@ -171,6 +171,8 @@ function lockCartForOrder(PDO $pdo, int $cartId): array
     return ['items' => $items, 'issues' => $issues];
 }
 
+// Hàm trừ tồn kho
+// stock_quantity = stock_quantity - ? bảo vệ không cho phép giảm vượt quá tồn kho hiện có
 function decreaseVariantStock(PDO $pdo, int $variantId, int $qty): bool
 {
     if ($qty <= 0) {
@@ -183,7 +185,7 @@ function decreaseVariantStock(PDO $pdo, int $variantId, int $qty): bool
                 WHEN stock_quantity - ? <= 5 THEN "low_stock"
                 ELSE "in_stock"
             END,
-            stock_quantity = stock_quantity - ?
+            stock_quantity = stock_quantity - ? 
         WHERE id = ? AND stock_quantity >= ?
     ');
     $stmt->execute([$qty, $qty, $qty, $variantId, $qty]);

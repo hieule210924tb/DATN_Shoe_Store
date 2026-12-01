@@ -1,11 +1,9 @@
 <?php
-/**
- * Admin - Quản lý chat với khách hàng
- */
+/** Admin - Quản lý chat với khách hàng */
 $pageTitle = 'Quản lý chat - WinK Admin';
 include dirname(__DIR__) . '/includes/admin_header.php';
 
-$initialConversationId = (int)($_GET['id'] ?? 0);
+$initialConversationId = (int) ($_GET['id'] ?? 0);
 ?>
 
 <style>
@@ -190,7 +188,7 @@ body.dark-mode .chat-input-admin .btn-attach { background: #272b45; }
         return fetch(API + '?' + new URLSearchParams(params)).then(r => r.json());
     }
 
-    /* ───────── Danh sách hội thoại ───────── */
+    /*  Danh sách hội thoại  */
     function loadConversations() {
         api({ action: 'list_conversations', search: searchTerm, filter })
             .then(data => {
@@ -249,7 +247,7 @@ body.dark-mode .chat-input-admin .btn-attach { background: #272b45; }
         searchTimer = setTimeout(() => { searchTerm = e.target.value.trim(); loadConversations(); }, 300);
     });
 
-    /* ───────── Hội thoại đang mở ───────── */
+    /*  Hội thoại đang mở  */
     function openConversation(id) {
         activeId = id; lastMsgId = 0; lastDate = '';
         setImage(null);
@@ -308,7 +306,7 @@ body.dark-mode .chat-input-admin .btn-attach { background: #272b45; }
         if (forceScroll || nearBottom) msgEl.scrollTop = msgEl.scrollHeight;
     }
 
-    /* ───────── Chọn / xem trước ảnh ───────── */
+    /*  Chọn / xem trước ảnh  */
     function setImage(file) {
         const img = $('chatPreviewAdminImg');
         if (img.src && img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
@@ -341,7 +339,7 @@ body.dark-mode .chat-input-admin .btn-attach { background: #272b45; }
         if (item) { e.preventDefault(); pickImage(item.getAsFile()); }
     });
 
-    /* ───────── Gửi tin ───────── */
+    /*  Gửi tin  */
     function sendMessage() {
         const message = input.value.trim();
         if ((!message && !selectedImage) || !activeId || sending) return;
@@ -377,7 +375,7 @@ body.dark-mode .chat-input-admin .btn-attach { background: #272b45; }
 
     $('chatBack').addEventListener('click', () => chatAdmin.classList.remove('show-main'));
 
-    /* ───────── Khởi động + polling ───────── */
+    /*  Khởi động + polling  */
     loadConversations();
     if (activeId) openConversation(activeId);
     setInterval(() => { if (!document.hidden) { loadMessages(false); loadConversations(); } }, 3000);

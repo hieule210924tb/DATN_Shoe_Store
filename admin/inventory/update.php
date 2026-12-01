@@ -1,8 +1,5 @@
 <?php
-/**
- * Admin - Cập nhật tồn kho (AJAX)
- * WinK Shoe Store
- */
+/** Admin - Cập nhật tồn kho */
 require_once dirname(dirname(__DIR__)) . '/config/config.php';
 require_once dirname(dirname(__DIR__)) . '/includes/admin_check.php';
 
@@ -13,9 +10,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$pdo       = getDBConnection();
-$variantId = (int)($_POST['variant_id'] ?? 0);
-$quantity  = (int)($_POST['quantity']   ?? -1);
+$pdo = getDBConnection();
+$variantId = (int) ($_POST['variant_id'] ?? 0);
+$quantity = (int) ($_POST['quantity'] ?? -1);
 
 if ($variantId <= 0 || $quantity < 0) {
     echo json_encode(['success' => false, 'message' => 'Dữ liệu không hợp lệ.']);
@@ -23,7 +20,7 @@ if ($variantId <= 0 || $quantity < 0) {
 }
 
 // Kiểm tra biến thể tồn tại
-$stmt = $pdo->prepare("SELECT id, stock_quantity, status FROM product_variants WHERE id = ?");
+$stmt = $pdo->prepare('SELECT id, stock_quantity, status FROM product_variants WHERE id = ?');
 $stmt->execute([$variantId]);
 $variant = $stmt->fetch();
 
@@ -42,22 +39,22 @@ if ($quantity === 0) {
 }
 
 // Cập nhật database
-$upd = $pdo->prepare("
+$upd = $pdo->prepare('
     UPDATE product_variants
     SET stock_quantity = ?, status = ?, updated_at = NOW()
     WHERE id = ?
-");
+');
 $upd->execute([$quantity, $newStatus, $variantId]);
 
 $statusLabel = [
-    'in_stock'     => 'Còn hàng',
-    'low_stock'    => 'Sắp hết hàng',
+    'in_stock' => 'Còn hàng',
+    'low_stock' => 'Sắp hết hàng',
     'out_of_stock' => 'Hết hàng',
 ];
 
 echo json_encode([
-    'success'    => true,
-    'message'    => 'Đã cập nhật tồn kho: ' . $quantity . ' sản phẩm (' . ($statusLabel[$newStatus] ?? $newStatus) . ').',
+    'success' => true,
+    'message' => 'Đã cập nhật tồn kho: ' . $quantity . ' sản phẩm (' . ($statusLabel[$newStatus] ?? $newStatus) . ').',
     'new_status' => $newStatus,
-    'quantity'   => $quantity,
+    'quantity' => $quantity,
 ]);

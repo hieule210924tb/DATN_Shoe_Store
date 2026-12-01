@@ -352,7 +352,7 @@ document.getElementById('codeInput').addEventListener('input', function () {
     updatePreview();
 });
 
-// Live preview
+// xem trực tiếp
 function updatePreview() {
     const code    = document.getElementById('codeInput').value || 'CODE';
     const name    = document.querySelector('[name="name"]').value || 'Tên chương trình';
@@ -371,7 +371,7 @@ function updatePreview() {
     document.getElementById('previewMin').textContent = minText;
 }
 
-// Bind preview events
+// Liên kết các sự kiện xem trước
 ['name', 'discount_value', 'min_order_amount'].forEach(function(n) {
     const el = document.querySelector('[name="' + n + '"]');
     if (el) el.addEventListener('input', updatePreview);

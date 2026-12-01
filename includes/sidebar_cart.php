@@ -19,7 +19,6 @@
     </div>
     
     <div class="cart-drawer-body" id="cartDrawerBody">
-        <!-- Cart items sẽ được load bằng AJAX -->
         <div class="cart-drawer-empty">
             <i class="fas fa-shopping-bag"></i>
             <p>Giỏ hàng trống</p>

@@ -10,7 +10,6 @@ define('DB_CHARSET', 'utf8mb4');
 
 /**
  * Tạo kết nối PDO
- * @return PDO
  */
 function getDBConnection()
 {

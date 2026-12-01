@@ -1,8 +1,5 @@
 <?php
-/**
- * Admin - Cập nhật trạng thái đơn hàng (AJAX)
- * WinK Shoe Store
- */
+/** Admin - Cập nhật trạng thái đơn hàng */
 require_once dirname(dirname(__DIR__)) . '/config/config.php';
 require_once dirname(dirname(__DIR__)) . '/includes/admin_check.php';
 
@@ -13,9 +10,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$pdo     = getDBConnection();
-$orderId = (int)($_POST['order_id'] ?? 0);
-$status  = $_POST['status'] ?? '';
+$pdo = getDBConnection();
+$orderId = (int) ($_POST['order_id'] ?? 0);
+$status = $_POST['status'] ?? '';
 
 $validStatuses = ['confirmed', 'shipping', 'delivered', 'cancelled'];
 
@@ -25,7 +22,7 @@ if ($orderId <= 0 || !in_array($status, $validStatuses)) {
 }
 
 // Lấy đơn hàng hiện tại
-$stmt = $pdo->prepare("SELECT id, status, payment_method, payment_status FROM orders WHERE id = ?");
+$stmt = $pdo->prepare('SELECT id, status, payment_method, payment_status FROM orders WHERE id = ?');
 $stmt->execute([$orderId]);
 $order = $stmt->fetch();
 
@@ -37,7 +34,7 @@ if (!$order) {
 // Kiểm tra logic chuyển trạng thái hợp lệ
 $flow = ['pending', 'confirmed', 'shipping', 'delivered'];
 $currentIdx = array_search($order['status'], $flow);
-$newIdx     = array_search($status, $flow);
+$newIdx = array_search($status, $flow);
 
 // Đơn đã giao hoặc đã huỷ → không thể đổi nữa
 if ($order['status'] === 'delivered' || $order['status'] === 'cancelled') {
@@ -70,14 +67,14 @@ try {
     $upd = $pdo->prepare("UPDATE orders SET status = ?, updated_at = NOW() {$timeCol} WHERE id = ?");
     $upd->execute([$status, $orderId]);
 
-    // Nếu giao thành công & COD → tự động đánh dấu đã thanh toán
+    //  giao thành công & COD → tự động đánh dấu đã thanh toán
     if ($status === 'delivered' && $order['payment_method'] === 'cod' && $order['payment_status'] === 'unpaid') {
         $pdo->prepare("UPDATE orders SET payment_status = 'paid', updated_at = NOW() WHERE id = ?")->execute([$orderId]);
     }
 
     // Nếu hủy đơn → hoàn lại tồn kho
     if ($status === 'cancelled') {
-        $itemsStmt = $pdo->prepare("SELECT variant_id, quantity FROM order_items WHERE order_id = ?");
+        $itemsStmt = $pdo->prepare('SELECT variant_id, quantity FROM order_items WHERE order_id = ?');
         $itemsStmt->execute([$orderId]);
         $items = $itemsStmt->fetchAll();
 
@@ -105,17 +102,16 @@ try {
 
     $msgMap = [
         'confirmed' => 'Đã xác nhận đơn hàng thành công.',
-        'shipping'  => 'Đã chuyển trạng thái "Đang giao hàng".',
+        'shipping' => 'Đã chuyển trạng thái "Đang giao hàng".',
         'delivered' => ($order['payment_method'] === 'cod') ? 'Đã thanh toán' : 'Đã xác nhận giao hàng thành công.',
         'cancelled' => 'Đã huỷ đơn hàng và hoàn lại tồn kho.',
     ];
 
     echo json_encode([
-        'success'    => true,
-        'message'    => $msgMap[$status] ?? 'Cập nhật thành công.',
+        'success' => true,
+        'message' => $msgMap[$status] ?? 'Cập nhật thành công.',
         'new_status' => $status,
     ]);
-
 } catch (Exception $e) {
     $pdo->rollBack();
     echo json_encode(['success' => false, 'message' => 'Lỗi hệ thống: ' . $e->getMessage()]);

@@ -6,19 +6,19 @@ include dirname(__DIR__) . '/includes/admin_header.php';
 
 $pdo = getDBConnection();
 
-$orderId = (int)($_GET['id'] ?? 0);
+$orderId = (int) ($_GET['id'] ?? 0);
 if ($orderId <= 0) {
     setFlashMessage('error', 'ID đơn hàng không hợp lệ.');
     redirect(url('admin/orders/list.php'));
 }
 
 // Lấy thông tin đơn hàng
-$stmt = $pdo->prepare("
+$stmt = $pdo->prepare('
     SELECT o.*, u.full_name, u.email, u.phone AS customer_phone
     FROM orders o
     INNER JOIN users u ON o.user_id = u.id
     WHERE o.id = ?
-");
+');
 $stmt->execute([$orderId]);
 $order = $stmt->fetch();
 
@@ -28,13 +28,13 @@ if (!$order) {
 }
 
 // Lấy sản phẩm trong đơn
-$itemsStmt = $pdo->prepare("
+$itemsStmt = $pdo->prepare('
     SELECT oi.*, p.slug, p.thumbnail AS product_image
     FROM order_items oi
     LEFT JOIN products p ON oi.product_id = p.id
     WHERE oi.order_id = ?
     ORDER BY oi.id
-");
+');
 $itemsStmt->execute([$orderId]);
 $items = $itemsStmt->fetchAll();
 
@@ -83,23 +83,24 @@ if ($order['status'] !== 'cancelled' && $order['status'] !== 'delivered') {
                 <div class="d-flex align-items-center flex-wrap" style="gap:0;">
                     <?php
                     $allStatuses = [
-                        'pending'   => ['label'=>'Chờ xác nhận', 'icon'=>'fa-clock',        'time'=>$order['created_at']],
-                        'confirmed' => ['label'=>'Đã xác nhận',  'icon'=>'fa-check',        'time'=>$order['confirmed_at']],
-                        'shipping'  => ['label'=>'Đang giao',    'icon'=>'fa-truck',        'time'=>$order['shipping_at']],
-                        'delivered' => ['label'=>'Đã giao',      'icon'=>'fa-check-circle', 'time'=>$order['delivered_at']],
+                        'pending' => ['label' => 'Chờ xác nhận', 'icon' => 'fa-clock', 'time' => $order['created_at']],
+                        'confirmed' => ['label' => 'Đã xác nhận', 'icon' => 'fa-check', 'time' => $order['confirmed_at']],
+                        'shipping' => ['label' => 'Đang giao', 'icon' => 'fa-truck', 'time' => $order['shipping_at']],
+                        'delivered' => ['label' => 'Đã giao', 'icon' => 'fa-check-circle', 'time' => $order['delivered_at']],
                     ];
                     if ($order['status'] === 'cancelled') {
                         $allStatuses = [
-                            'pending'   => ['label'=>'Chờ xác nhận', 'icon'=>'fa-clock',        'time'=>$order['created_at']],
-                            'cancelled' => ['label'=>'Đã huỷ',       'icon'=>'fa-times-circle', 'time'=>$order['cancelled_at']],
+                            'pending' => ['label' => 'Chờ xác nhận', 'icon' => 'fa-clock', 'time' => $order['created_at']],
+                            'cancelled' => ['label' => 'Đã huỷ', 'icon' => 'fa-times-circle', 'time' => $order['cancelled_at']],
                         ];
                     }
                     $reached = true;
                     foreach ($allStatuses as $sKey => $sVal):
                         $isActive = ($order['status'] === $sKey);
-                        $isPast   = $reached && !$isActive;
-                        if ($isActive) $reached = false;
-                    ?>
+                        $isPast = $reached && !$isActive;
+                        if ($isActive)
+                            $reached = false;
+                        ?>
                     <div class="d-flex align-items-center">
                         <div class="text-center px-3 py-1" style="min-width:110px;">
                             <div style="
@@ -117,8 +118,8 @@ if ($order['status'] !== 'cancelled' && $order['status'] !== 'delivered') {
                             ">
                                 <i class="fas <?php echo $sVal['icon']; ?>"></i>
                             </div>
-                            <small style="font-size:11px;font-weight:<?php echo $isActive?'700':'400'; ?>;
-                                          color:<?php echo $isActive?'#f36811':($isPast?'#28a745':'#adb5bd'); ?>; display:block;">
+                            <small style="font-size:11px;font-weight:<?php echo $isActive ? '700' : '400'; ?>;
+                                          color:<?php echo $isActive ? '#f36811' : ($isPast ? '#28a745' : '#adb5bd'); ?>; display:block;">
                                 <?php echo $sVal['label']; ?>
                             </small>
                             <?php if (!empty($sVal['time'])): ?>
@@ -208,7 +209,7 @@ if ($order['status'] !== 'cancelled' && $order['status'] !== 'delivered') {
                                     </td>
                                     <td class="text-center"><?php echo formatPrice($item['price']); ?></td>
                                     <td class="text-center">
-                                        <span class="badge badge-light border px-2"><?php echo (int)$item['quantity']; ?></span>
+                                        <span class="badge badge-light border px-2"><?php echo (int) $item['quantity']; ?></span>
                                     </td>
                                     <td class="text-right font-weight-bold" style="color:#f36811;">
                                         <?php echo formatPrice($item['subtotal']); ?>
@@ -285,8 +286,8 @@ if ($order['status'] !== 'cancelled' && $order['status'] !== 'delivered') {
                                 <span class="text-muted">Thanh toán</span>
                                 <?php
                                 $payClass2 = [
-                                    'unpaid'   => 'badge-secondary',
-                                    'paid'     => 'badge-success',
+                                    'unpaid' => 'badge-secondary',
+                                    'paid' => 'badge-success',
                                     'refunded' => 'badge-warning',
                                 ][$order['payment_status']] ?? 'badge-secondary';
                                 ?>
@@ -335,8 +336,8 @@ if ($order['status'] !== 'cancelled' && $order['status'] !== 'delivered') {
                         <i class="fas fa-map-pin fa-xs text-muted mr-1"></i>
                         <?php
                         $addrParts = array_filter([
-                            $order['receiver_address']  ?? '',
-                            $order['receiver_ward']     ?? '',
+                            $order['receiver_address'] ?? '',
+                            $order['receiver_ward'] ?? '',
                             $order['receiver_province'] ?? '',
                         ]);
                         echo e(implode(', ', $addrParts));
@@ -368,7 +369,7 @@ if ($order['status'] !== 'cancelled' && $order['status'] !== 'delivered') {
 </div>
 
 <script>
-// ── Cập nhật trạng thái đơn hàng ─────────────────────────────────
+//  Cập nhật trạng thái đơn hàng 
 document.querySelectorAll('.btn-update-status').forEach(function(btn) {
     btn.addEventListener('click', function() {
         const orderId = this.dataset.id;

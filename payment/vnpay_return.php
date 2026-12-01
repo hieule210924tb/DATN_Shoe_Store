@@ -1,10 +1,5 @@
 <?php
-/**
- * VNPay - Xử lý kết quả trả về (Return URL)
- * WinK Shoe Store
- *
- * Verify hash theo đúng cách VNPay tạo: urlencode(key)=urlencode(value)
- */
+/** VNPay - Xử lý kết quả trả về */
 require_once dirname(__DIR__) . '/config/config.php';
 
 date_default_timezone_set('Asia/Ho_Chi_Minh');
@@ -14,16 +9,12 @@ $pdo = getDBConnection();
 // Lấy toàn bộ params VNPay gửi về qua GET
 $vnpData = $_GET;
 
-$vnp_HashSecret   = VNPAY_HASH_SECRET;
-$vnp_SecureHash   = $vnpData['vnp_SecureHash']   ?? '';
-$vnp_ResponseCode = $vnpData['vnp_ResponseCode']  ?? '';
-$vnp_TxnRef       = $vnpData['vnp_TxnRef']        ?? '';
+$vnp_HashSecret = VNPAY_HASH_SECRET;
+$vnp_SecureHash = $vnpData['vnp_SecureHash'] ?? '';
+$vnp_ResponseCode = $vnpData['vnp_ResponseCode'] ?? '';
+$vnp_TxnRef = $vnpData['vnp_TxnRef'] ?? '';
 
-// ============================================================
 // Xác thực chữ ký
-// Loại bỏ vnp_SecureHash & vnp_SecureHashType khỏi data trước khi hash
-// Dùng urlencode(key)=urlencode(value) — đúng với cách VNPay ký
-// ============================================================
 unset($vnpData['vnp_SecureHash'], $vnpData['vnp_SecureHashType']);
 ksort($vnpData);
 
@@ -38,11 +29,9 @@ if (!hash_equals($expectedHash, $vnp_SecureHash)) {
     redirect(url('pages/orders.php'));
 }
 
-// ============================================================
 // Tìm đơn hàng từ vnp_TxnRef (dạng: WK20261007001_1728296824)
-// ============================================================
-$parts     = explode('_', $vnp_TxnRef);
-$orderCode = $parts[0]; // WK20261007001
+$parts = explode('_', $vnp_TxnRef);
+$orderCode = $parts[0];  // WK20261007001
 
 $stmt = $pdo->prepare("SELECT * FROM orders WHERE order_code = ? AND payment_method = 'vnpay'");
 $stmt->execute([$orderCode]);
@@ -59,11 +48,9 @@ if ($order['payment_status'] === 'paid') {
     redirect(url('pages/order_detail.php?id=' . $order['id']));
 }
 
-// ============================================================
 // Xử lý kết quả
-// ============================================================
 if ($vnp_ResponseCode === '00') {
-    // ✅ Thanh toán thành công
+    //  Thanh toán thành công
     $pdo->prepare("
         UPDATE orders
         SET payment_status = 'paid',
@@ -74,33 +61,35 @@ if ($vnp_ResponseCode === '00') {
 
     setFlashMessage('success', "Thanh toán VNPay thành công! Đơn hàng {$order['order_code']} đã được xác nhận.");
     redirect(url('pages/order_detail.php?id=' . $order['id']));
-
 } else {
-    // ❌ Thất bại / Huỷ → rollback đơn hàng + hoàn kho
+    // Thất bại / Huỷ → rollback đơn hàng + hoàn kho
     $pdo->beginTransaction();
     try {
         // Khóa đơn hàng; nếu đã huỷ trước đó (reload trang return) thì không hoàn kho lần nữa
-        $lockStmt = $pdo->prepare("SELECT status, payment_status FROM orders WHERE id = ? FOR UPDATE");
+        $lockStmt = $pdo->prepare('SELECT status, payment_status FROM orders WHERE id = ? FOR UPDATE');
         $lockStmt->execute([$order['id']]);
         $current = $lockStmt->fetch();
 
         if (!$current || $current['status'] === 'cancelled' || $current['payment_status'] === 'paid') {
             $pdo->rollBack();
         } else {
-            $pdo->prepare("UPDATE orders SET status = 'cancelled', cancelled_at = NOW(), updated_at = NOW() WHERE id = ?")
+            $pdo
+                ->prepare("UPDATE orders SET status = 'cancelled', cancelled_at = NOW(), updated_at = NOW() WHERE id = ?")
                 ->execute([$order['id']]);
 
-            $items = $pdo->prepare("SELECT * FROM order_items WHERE order_id = ? ORDER BY variant_id");
+            $items = $pdo->prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY variant_id');
             $items->execute([$order['id']]);
             foreach ($items->fetchAll() as $item) {
-                increaseVariantStock($pdo, (int)$item['variant_id'], (int)$item['quantity']);
+                increaseVariantStock($pdo, (int) $item['variant_id'], (int) $item['quantity']);
 
-                $pdo->prepare("UPDATE products SET total_sold = GREATEST(0, total_sold - ?) WHERE id = ?")
+                $pdo
+                    ->prepare('UPDATE products SET total_sold = GREATEST(0, total_sold - ?) WHERE id = ?')
                     ->execute([$item['quantity'], $item['product_id']]);
             }
 
             if ($order['voucher_id']) {
-                $pdo->prepare("UPDATE vouchers SET used_count = GREATEST(0, used_count - 1) WHERE id = ?")
+                $pdo
+                    ->prepare('UPDATE vouchers SET used_count = GREATEST(0, used_count - 1) WHERE id = ?')
                     ->execute([$order['voucher_id']]);
             }
 
@@ -113,11 +102,11 @@ if ($vnp_ResponseCode === '00') {
         error_log('[vnpay_return] ' . $e->getMessage());
     }
 
-    $msg = match($vnp_ResponseCode) {
-        '24'    => 'Bạn đã huỷ giao dịch.',
-        '11'    => 'Giao dịch đã hết hạn.',
-        '09'    => 'Thẻ/Tài khoản chưa đăng ký dịch vụ Internet Banking.',
-        '51'    => 'Tài khoản không đủ số dư.',
+    $msg = match ($vnp_ResponseCode) {
+        '24' => 'Bạn đã huỷ giao dịch.',
+        '11' => 'Giao dịch đã hết hạn.',
+        '09' => 'Thẻ/Tài khoản chưa đăng ký dịch vụ Internet Banking.',
+        '51' => 'Tài khoản không đủ số dư.',
         default => "Thanh toán thất bại (mã: {$vnp_ResponseCode})."
     };
     setFlashMessage('danger', $msg . ' Đơn hàng đã được huỷ, vui lòng đặt hàng lại.');

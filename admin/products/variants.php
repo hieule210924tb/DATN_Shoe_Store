@@ -1,5 +1,5 @@
 <?php
-/** Admin - Quản lý biến thể sản phẩm (Size, Color, Stock) */
+/** Admin - Quản lý biến thể sản phẩm */
 require_once dirname(dirname(__DIR__)) . '/includes/admin_check.php';
 
 $pageTitle = 'Biến thể sản phẩm - WinK Admin';
@@ -21,9 +21,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
 
     // Hàm tính status tự động từ số lượng tồn kho
-    $calcStatus = function(int $qty): string {
-        if ($qty === 0) return 'out_of_stock';
-        if ($qty <= 5)  return 'low_stock';
+    $calcStatus = function (int $qty): string {
+        if ($qty === 0)
+            return 'out_of_stock';
+        if ($qty <= 5)
+            return 'low_stock';
         return 'in_stock';
     };
 
@@ -85,26 +87,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->rollBack();
             setFlashMessage('error', 'Xóa biến thể thất bại: ' . $e->getMessage());
         }
-    } elseif ($action === 'bulk_add') {
-        $colors = array_filter(array_map('trim', explode(',', $_POST['colors'] ?? '')));
-        $sizes = array_filter(array_map('trim', explode(',', $_POST['sizes'] ?? '')));
-        $defaultStock = (int) ($_POST['default_stock'] ?? 10);
-        $count = 0;
-
-        foreach ($colors as $color) {
-            foreach ($sizes as $size) {
-                $stmtCheck = $pdo->prepare('SELECT id FROM product_variants WHERE product_id = ? AND size = ? AND color = ?');
-                $stmtCheck->execute([$productId, $size, $color]);
-                if (!$stmtCheck->fetch()) {
-                    $status = $calcStatus($defaultStock);
-                    $pdo
-                        ->prepare('INSERT INTO product_variants (product_id, size, color, stock_quantity, status) VALUES (?, ?, ?, ?, ?)')
-                        ->execute([$productId, $size, $color, $defaultStock, $status]);
-                    $count++;
-                }
-            }
-        }
-        setFlashMessage('success', "Đã thêm $count biến thể mới!");
     }
 
     redirect(url('admin/products/variants.php?id=' . $productId));
@@ -135,34 +117,7 @@ include dirname(__DIR__) . '/includes/admin_header.php';
 <section class="content">
     <div class="container-fluid">
         <div class="row">
-            <!-- Thêm nhanh nhiều biến thể -->
             <div class="col-md-5">
-                <div class="card card-primary">
-                    <div class="card-header"><h3 class="card-title"><i class="fas fa-magic mr-1"></i> Thêm nhanh nhiều biến thể</h3></div>
-                    <form method="POST">
-                        <input type="hidden" name="action" value="bulk_add">
-                        <div class="card-body">
-                            <div class="form-group">
-                                <label>Danh sách màu <span class="text-danger">*</span></label>
-                                <input type="text" name="colors" class="form-control" placeholder="VD: Đen, Trắng, Đỏ" required>
-                                <small class="text-muted">Phân cách bằng dấu phẩy</small>
-                            </div>
-                            <div class="form-group">
-                                <label>Danh sách size <span class="text-danger">*</span></label>
-                                <input type="text" name="sizes" class="form-control" placeholder="VD: 38, 39, 40, 41, 42" required>
-                                <small class="text-muted">Phân cách bằng dấu phẩy</small>
-                            </div>
-                            <div class="form-group">
-                                <label>Tồn kho mặc định</label>
-                                <input type="number" name="default_stock" class="form-control" value="10" min="0">
-                            </div>
-                        </div>
-                        <div class="card-footer">
-                            <button type="submit" class="btn btn-primary"><i class="fas fa-plus mr-1"></i> Tạo biến thể</button>
-                        </div>
-                    </form>
-                </div>
-                
                 <!-- Thêm từng biến thể -->
                 <div class="card">
                     <div class="card-header"><h3 class="card-title"><i class="fas fa-plus mr-1"></i> Thêm 1 biến thể</h3></div>
@@ -173,7 +128,7 @@ include dirname(__DIR__) . '/includes/admin_header.php';
                                 <div class="col-4">
                                     <div class="form-group">
                                         <label>Size</label>
-                                        <input type="text" name="size" class="form-control" placeholder="VD: 42" required>
+                                        <input type="number" name="size" class="form-control" placeholder="VD: 42" required>
                                     </div>
                                 </div>
                                 <div class="col-4">
@@ -185,7 +140,7 @@ include dirname(__DIR__) . '/includes/admin_header.php';
                                 <div class="col-4">
                                     <div class="form-group">
                                         <label>Tồn kho</label>
-                                        <input type="number" name="stock_quantity" class="form-control" value="10" min="0">
+                                        <input type="number" name="stock_quantity" class="form-control" value="5" min="0">
                                     </div>
                                 </div>
                             </div>

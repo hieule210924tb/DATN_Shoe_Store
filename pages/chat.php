@@ -6,7 +6,7 @@ require_once dirname(__DIR__) . '/includes/auth_check.php';
 $pdo = getDBConnection();
 $userId = getCurrentUserId();
 
-// Lấy hoặc tạo conversation cho user
+// Lấy hoặc tạo hội thoại cho user
 $stmt = $pdo->prepare('SELECT id FROM chat_conversations WHERE user_id = ?');
 $stmt->execute([$userId]);
 $conversation = $stmt->fetch();

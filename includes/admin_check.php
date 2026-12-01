@@ -1,9 +1,5 @@
 <?php
-/**
- * Kiểm tra quyền Admin - WinK Shoe Store
- * Include file này ở những trang chỉ Admin được truy cập
- */
-
+/** Kiểm tra quyền Admin */
 require_once dirname(__DIR__) . '/config/config.php';
 
 // Kiểm tra đã đăng nhập chưa
@@ -20,7 +16,7 @@ if (!isAdmin()) {
 
 // Kiểm tra tài khoản trong database
 $pdo = getDBConnection();
-$stmt = $pdo->prepare("SELECT role, status FROM users WHERE id = ?");
+$stmt = $pdo->prepare('SELECT role, status FROM users WHERE id = ?');
 $stmt->execute([getCurrentUserId()]);
 $user = $stmt->fetch();
 

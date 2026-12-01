@@ -1,7 +1,5 @@
 <?php
-/**
- * Admin - Danh sách thương hiệu
- */
+/** Danh sách thương hiệu */
 require_once dirname(dirname(__DIR__)) . '/includes/admin_check.php';
 
 $pageTitle = 'Quản lý thương hiệu - WinK Admin';
@@ -9,9 +7,8 @@ $pdo = getDBConnection();
 
 $search = $_GET['search'] ?? '';
 $whereClauses = ['b.status != ?'];
-$params = ['deleted']; // chỉ ẩn khi status = 'deleted', active + inactive đều hiện
+$params = ['deleted'];  // chỉ ẩn khi status = 'deleted', active + inactive đều hiện
 
-// Thực ra ta lọc: chỉ hiện active, không hiện inactive (đã xóa mềm)
 $whereClauses = [];
 $params = [];
 if (!empty($search)) {
@@ -27,7 +24,7 @@ $stmt = $pdo->prepare("
     FROM brands b
     $where
     ORDER BY b.name ASC
-");
+");  // lấy ra list thương hiệu và số sản phẩm của từng brand đó
 $stmt->execute($params);
 $brands = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -64,7 +61,7 @@ include dirname(__DIR__) . '/includes/admin_header.php';
                             <th width="50">#</th>
                             <th>Tên thương hiệu</th>
                             <th>Slug</th>
-                            <th>Số SP</th>
+                            <th>Số sản phẩm</th>
                             <th>Trạng thái</th>
                             <th>Ngày tạo</th>
                             <th width="120">Thao tác</th>
