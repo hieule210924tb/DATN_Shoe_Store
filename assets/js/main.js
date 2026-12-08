@@ -401,11 +401,6 @@ function reorder(orderId, btn) {
 
 // TOAST NOTIFICATION
 
-/**
- * Hiển thị toast notification
- * @param {string} type - success, error, warning, info
- * @param {string} message - Nội dung thông báo
- */
 function showToast(type, message) {
     // Xóa toast cũ
     const existingToasts = document.querySelectorAll('.wink-toast');

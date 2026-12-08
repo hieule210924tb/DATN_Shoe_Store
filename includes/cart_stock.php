@@ -1,8 +1,6 @@
 <?php
 
 //  Kiểm tra tồn kho THỰC TẾ trong DB cho từng sản phẩm trong giỏ hàng,
-//  theo đúng biến thể (product_variants: size + màu), không dựa vào dữ liệu cũ
-//   đã lưu trong giỏ.
 
 const CART_STOCK_OK = 'ok';
 const CART_STOCK_OUT = 'out_of_stock';
@@ -10,7 +8,7 @@ const CART_STOCK_INSUFFICIENT = 'insufficient';
 const CART_STOCK_UNAVAILABLE = 'unavailable';
 
 /**
- * Exception báo lỗi tồn kho khi đặt hàng (chứa danh sách thông báo cho người dùng).
+ * báo lỗi tồn kho khi đặt hàng (chứa danh sách thông báo cho người dùng).
  */
 class CartStockException extends RuntimeException
 {
@@ -86,6 +84,7 @@ function fetchCartItemsWithStock(PDO $pdo, int $cartId): array
     return array_map('evaluateCartItemStock', $stmt->fetchAll());
 }
 
+// khóa giỏ hàng và check lại tình trạng sp trước khi đặt hàng
 function lockCartForOrder(PDO $pdo, int $cartId): array
 {
     if (!$pdo->inTransaction()) {
@@ -192,7 +191,7 @@ function decreaseVariantStock(PDO $pdo, int $variantId, int $qty): bool
     return $stmt->rowCount() === 1;
 }
 
-//  Hoàn lại tồn kho 1 biến thể (khi hủy đơn / thanh toán thất bại).
+//  Hoàn lại tồn kho  (khi hủy đơn / thanh toán thất bại).
 
 function increaseVariantStock(PDO $pdo, int $variantId, int $qty): void
 {

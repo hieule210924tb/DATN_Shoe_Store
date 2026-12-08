@@ -1,9 +1,4 @@
 <?php
-
-/**
- * Cart Drawer (Sidebar) - WinK Shoe Store
- * Ngăn kéo giỏ hàng bên phải
- */
 ?>
 
 <!-- Cart Drawer Overlay -->

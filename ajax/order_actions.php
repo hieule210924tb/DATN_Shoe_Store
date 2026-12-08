@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->beginTransaction();
 
             // Khóa đơn hàng để tránh hủy 2 lần song song (hoàn kho 2 lần)
-            $stmt = $pdo->prepare('SELECT id, status FROM orders WHERE id = ? AND user_id = ? FOR UPDATE');
+            $stmt = $pdo->prepare('SELECT id, status, payment_method, payment_status, total_amount FROM orders WHERE id = ? AND user_id = ? FOR UPDATE');
             $stmt->execute([$orderId, $userId]);
             $order = $stmt->fetch();
 
@@ -46,6 +46,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Cập nhật trạng thái đơn hàng
             $stmt = $pdo->prepare("UPDATE orders SET status = 'cancelled', cancelled_at = NOW(), updated_at = NOW() WHERE id = ?");
             $stmt->execute([$orderId]);
+
+            if ($order['payment_status'] === 'unpaid') {
+                syncOrderPaymentStatus($pdo, $orderId, $order['payment_method'], $order['total_amount'], 'failed');
+            }
 
             // Hoàn lại tồn kho cho các biến thể sản phẩm (theo thứ tự id để tránh deadlock)
             $itemsStmt = $pdo->prepare('SELECT variant_id, quantity FROM order_items WHERE order_id = ? ORDER BY variant_id');

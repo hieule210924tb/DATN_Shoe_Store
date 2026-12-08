@@ -191,6 +191,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $orderId = $pdo->lastInsertId();
 
+            // Ghi bản ghi thanh toán ban đầu cho đơn COD (VNPay sẽ ghi khi tạo URL thanh toán kèm vnp_TxnRef)
+            if ($paymentMethod === 'cod') {
+                createPaymentRecord($pdo, (int) $orderId, 'cod', $totalAmount, 'pending');
+            }
+
             // Thêm order items + trừ tồn kho (cùng transaction)
             $stmtItem = $pdo->prepare('
                 INSERT INTO order_items (order_id, product_id, variant_id, product_name, product_image, size, color, quantity, price, subtotal)

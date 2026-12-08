@@ -59,6 +59,18 @@ if ($vnp_ResponseCode === '00') {
         WHERE id = ?
     ")->execute([$order['id']]);
 
+    $vnpTransactionNo = !empty($vnpData['vnp_TransactionNo']) ? $vnpData['vnp_TransactionNo'] : null;
+    syncOrderPaymentStatus(
+        $pdo,
+        (int) $order['id'],
+        'vnpay',
+        $order['total_amount'],
+        'success',
+        $vnp_TxnRef,
+        $vnpTransactionNo,
+        $vnpData
+    );
+
     setFlashMessage('success', "Thanh toán VNPay thành công! Đơn hàng {$order['order_code']} đã được xác nhận.");
     redirect(url('pages/order_detail.php?id=' . $order['id']));
 } else {
@@ -76,6 +88,20 @@ if ($vnp_ResponseCode === '00') {
             $pdo
                 ->prepare("UPDATE orders SET status = 'cancelled', cancelled_at = NOW(), updated_at = NOW() WHERE id = ?")
                 ->execute([$order['id']]);
+
+            $vnpTransactionNo = (!empty($vnpData['vnp_TransactionNo']) && $vnpData['vnp_TransactionNo'] !== '0')
+                ? $vnpData['vnp_TransactionNo']
+                : null;
+            syncOrderPaymentStatus(
+                $pdo,
+                (int) $order['id'],
+                'vnpay',
+                $order['total_amount'],
+                'failed',
+                $vnp_TxnRef,
+                $vnpTransactionNo,
+                $vnpData
+            );
 
             $items = $pdo->prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY variant_id');
             $items->execute([$order['id']]);

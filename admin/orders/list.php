@@ -9,7 +9,7 @@ $pdo = getDBConnection();
 $search = trim($_GET['search'] ?? '');
 $statusFilter = $_GET['status'] ?? '';
 $payFilter = $_GET['payment'] ?? '';
-$perPage = 15;
+$perPage = 10;
 $currentPage = max(1, (int) ($_GET['page'] ?? 1));
 $offset = ($currentPage - 1) * $perPage;
 

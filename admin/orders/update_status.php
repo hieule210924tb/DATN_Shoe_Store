@@ -22,7 +22,7 @@ if ($orderId <= 0 || !in_array($status, $validStatuses)) {
 }
 
 // Lấy đơn hàng hiện tại
-$stmt = $pdo->prepare('SELECT id, status, payment_method, payment_status FROM orders WHERE id = ?');
+$stmt = $pdo->prepare('SELECT id, status, payment_method, payment_status, total_amount FROM orders WHERE id = ?');
 $stmt->execute([$orderId]);
 $order = $stmt->fetch();
 
@@ -70,6 +70,7 @@ try {
     //  giao thành công & COD → tự động đánh dấu đã thanh toán
     if ($status === 'delivered' && $order['payment_method'] === 'cod' && $order['payment_status'] === 'unpaid') {
         $pdo->prepare("UPDATE orders SET payment_status = 'paid', updated_at = NOW() WHERE id = ?")->execute([$orderId]);
+        syncOrderPaymentStatus($pdo, $orderId, $order['payment_method'], $order['total_amount'], 'success');
     }
 
     // Nếu hủy đơn → hoàn lại tồn kho
@@ -92,9 +93,12 @@ try {
             ")->execute([$item['quantity'], $item['quantity'], $item['quantity'], $item['variant_id']]);
         }
 
-        // Nếu đã thanh toán online → chuyển về refunded
+        // Nếu đã thanh toán online → chuyển về refunded; nếu chưa thanh toán → failed
         if ($order['payment_status'] === 'paid' && $order['payment_method'] !== 'cod') {
             $pdo->prepare("UPDATE orders SET payment_status = 'refunded', updated_at = NOW() WHERE id = ?")->execute([$orderId]);
+            syncOrderPaymentStatus($pdo, $orderId, $order['payment_method'], $order['total_amount'], 'refunded');
+        } elseif ($order['payment_status'] === 'unpaid') {
+            syncOrderPaymentStatus($pdo, $orderId, $order['payment_method'], $order['total_amount'], 'failed');
         }
     }
 

@@ -84,6 +84,9 @@ foreach ($inputData as $key => $value) {
 $vnp_SecureHash = hash_hmac('sha512', $hashData, $vnp_HashSecret);
 $paymentUrl = $vnp_Url . '?' . $query . '&vnp_SecureHash=' . $vnp_SecureHash;
 
+// Ghi bản ghi giao dịch đang chờ thanh toán vào bảng payments
+createPaymentRecord($pdo, (int) $orderId, 'vnpay', $order['total_amount'], 'pending', $vnp_TxnRef);
+
 // Redirect sang VNPay
 header('Location: ' . $paymentUrl);
 exit;

@@ -2,9 +2,7 @@
 
 /** Các hàm tiện ích dùng chung cho toàn bộ hệ thống */
 
-// =====================================================
 // HÀM BẢO MẬT & ESCAPE
-// =====================================================
 
 /**
  * Escape output để chống XSS
@@ -47,9 +45,7 @@ function csrfField()
     return '<input type="hidden" name="csrf_token" value="' . generateCsrfToken() . '">';
 }
 
-// =====================================================
 // HÀM REDIRECT & URL
-// =====================================================
 
 /**
  * Chuyển hướng đến URL
@@ -80,9 +76,7 @@ function asset($path)
     return BASE_URL . '/assets/' . ltrim($path, '/');
 }
 
-// =====================================================
 // HÀM THÔNG BÁO (FLASH MESSAGE)
-// =====================================================
 
 /**
  * Đặt thông báo flash
@@ -143,9 +137,7 @@ function displayFlashMessage()
     return '';
 }
 
-// =====================================================
 // HÀM ĐĂNG NHẬP & PHÂN QUYỀN
-// =====================================================
 
 /**
  * Kiểm tra đã đăng nhập chưa
@@ -195,9 +187,7 @@ function getCurrentUserAvatar()
     return asset('images/default/default-avatar.png');
 }
 
-// =====================================================
 // HÀM FORMAT DỮ LIỆU
-// =====================================================
 
 /**
  * Format số tiền VNĐ
@@ -386,9 +376,7 @@ function generateOrderCode()
     return $prefix . str_pad($count, 3, '0', STR_PAD_LEFT);
 }
 
-// =====================================================
 // HÀM UPLOAD FILE
-// =====================================================
 
 /**
  * Upload hình ảnh an toàn
@@ -465,9 +453,7 @@ function deleteImage($filename, $uploadDir)
     return false;
 }
 
-// =====================================================
 // HÀM VALIDATE DỮ LIỆU
-// =====================================================
 
 /**
  * Validate email
@@ -595,9 +581,7 @@ function getChatUnreadCount()
     return (int) $stmt->fetchColumn();
 }
 
-// =====================================================
 // HÀM CHAT
-// =====================================================
 
 /**
  * Xử lý ảnh đính kèm trong tin nhắn chat ($_FILES['image'])
@@ -689,4 +673,103 @@ function renderPagination($currentPage, $totalPages, $baseUrl)
 
     $html .= '</ul></nav>';
     return $html;
+}
+
+/**
+ * Tạo bản ghi giao dịch trong bảng payments
+ */
+function createPaymentRecord(
+    PDO $pdo,
+    int $orderId,
+    string $paymentMethod,
+    $amount,
+    string $status = 'pending',
+    ?string $transactionId = null,
+    ?array $responseData = null,
+    bool $paid = false
+): void {
+    $jsonResponse = $responseData !== null
+        ? json_encode($responseData, JSON_UNESCAPED_UNICODE)
+        : null;
+
+    $stmt = $pdo->prepare('
+        INSERT INTO payments (order_id, payment_method, transaction_id, amount, status, response_data, paid_at)
+        VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN NOW() ELSE NULL END)
+    ');
+    $stmt->execute([
+        $orderId,
+        $paymentMethod,
+        $transactionId,
+        $amount,
+        $status,
+        $jsonResponse,
+        $paid ? 1 : 0,
+    ]);
+}
+
+/**
+ * Cập nhật trạng thái giao dịch trong bảng payments cho đơn hàng
+ */
+function syncOrderPaymentStatus(
+    PDO $pdo,
+    int $orderId,
+    string $paymentMethod,
+    $amount,
+    string $newStatus,
+    ?string $matchTxnRef = null,
+    ?string $finalTxnId = null,
+    ?array $responseData = null
+): void {
+    if ($newStatus === 'refunded') {
+        $stmt = $pdo->prepare("UPDATE payments SET status = 'refunded' WHERE order_id = ? AND payment_method = ? AND status = 'success'");
+        $stmt->execute([$orderId, $paymentMethod]);
+        return;
+    }
+
+    if ($matchTxnRef !== null) {
+        $stmtFind = $pdo->prepare("
+            SELECT id FROM payments
+            WHERE order_id = ? AND transaction_id = ? AND status = 'pending'
+            ORDER BY id DESC LIMIT 1
+        ");
+        $stmtFind->execute([$orderId, $matchTxnRef]);
+    } else {
+        $stmtFind = $pdo->prepare("
+            SELECT id FROM payments
+            WHERE order_id = ? AND payment_method = ? AND status = 'pending'
+            ORDER BY id DESC LIMIT 1
+        ");
+        $stmtFind->execute([$orderId, $paymentMethod]);
+    }
+
+    $paymentId = $stmtFind->fetchColumn();
+    $jsonResponse = $responseData !== null
+        ? json_encode($responseData, JSON_UNESCAPED_UNICODE)
+        : null;
+
+    if ($paymentId) {
+        $stmtUpd = $pdo->prepare("
+            UPDATE payments
+            SET status = ?,
+                transaction_id = COALESCE(?, transaction_id),
+                response_data = COALESCE(?, response_data),
+                paid_at = CASE WHEN ? = 'success' THEN COALESCE(paid_at, NOW()) ELSE paid_at END
+            WHERE id = ?
+        ");
+        $stmtUpd->execute([$newStatus, $finalTxnId, $jsonResponse, $newStatus, (int) $paymentId]);
+        return;
+    }
+
+    if ($newStatus === 'success' || $matchTxnRef !== null) {
+        createPaymentRecord(
+            $pdo,
+            $orderId,
+            $paymentMethod,
+            $amount,
+            $newStatus,
+            $finalTxnId ?? $matchTxnRef,
+            $responseData,
+            $newStatus === 'success'
+        );
+    }
 }
