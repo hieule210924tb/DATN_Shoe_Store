@@ -17,7 +17,7 @@ $stockIssues = [];
 
 if ($cart) {
     // Luôn đọc tồn kho THỰC TẾ của từng biến thể (size + màu) mỗi lần mở giỏ hàng
-    $cartItems = fetchCartItemsWithStock($pdo, (int)$cart['id']);
+    $cartItems = fetchCartItemsWithStock($pdo, (int) $cart['id']);
     $stockIssues = collectCartStockIssues($cartItems);
 
     foreach ($cartItems as $item) {
@@ -60,11 +60,12 @@ include dirname(__DIR__) . '/includes/header.php';
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($cartItems as $item):
-                                $isOut = in_array($item['stock_status'], [CART_STOCK_OUT, CART_STOCK_UNAVAILABLE], true);
+                            <?php
+                            foreach ($cartItems as $item):
+                                $isOut = in_array($item['stock_status'], [CART_STOCK_OUT, CART_STOCK_UNAVAILABLE], true);  // kiểm tra sp còn hàng hay sp bị khóa ko
                                 $isShort = $item['stock_status'] === CART_STOCK_INSUFFICIENT;
                                 $canIncrease = !$isOut && $item['quantity'] < $item['available_qty'];
-                            ?>
+                                ?>
                             <tr id="cartRow-<?php echo $item['id']; ?>" class="<?php echo $isOut ? 'table-danger' : ($isShort ? 'table-warning' : ''); ?>">
                                 <td style="width:80px;">
                                     <img src="<?php echo !empty($item['image_path']) ? PRODUCT_UPLOAD_URL . '/' . e($item['image_path']) : asset('images/default/no-product.png'); ?>" 
@@ -76,13 +77,13 @@ include dirname(__DIR__) . '/includes/header.php';
                                     <?php if ($isOut): ?>
                                         <br><span class="badge bg-danger mt-1"><?php echo $item['stock_status'] === CART_STOCK_UNAVAILABLE ? 'Ngừng kinh doanh' : 'Đã hết hàng'; ?></span>
                                     <?php elseif ($isShort): ?>
-                                        <br><span class="badge bg-warning text-dark mt-1">Chỉ còn <?php echo (int)$item['available_qty']; ?> sản phẩm</span>
+                                        <br><span class="badge bg-warning text-dark mt-1">Chỉ còn <?php echo (int) $item['available_qty']; ?> sản phẩm</span>
                                         <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline"
-                                                onclick="updateCartQuantity(<?php echo $item['id']; ?>, <?php echo (int)$item['available_qty']; ?>)">
-                                            Cập nhật về <?php echo (int)$item['available_qty']; ?>
+                                                onclick="updateCartQuantity(<?php echo $item['id']; ?>, <?php echo (int) $item['available_qty']; ?>)">
+                                            Cập nhật về <?php echo (int) $item['available_qty']; ?>
                                         </button>
                                     <?php elseif ($item['available_qty'] <= 5): ?>
-                                        <br><small class="text-warning">Còn <?php echo (int)$item['available_qty']; ?> sản phẩm</small>
+                                        <br><small class="text-warning">Còn <?php echo (int) $item['available_qty']; ?> sản phẩm</small>
                                     <?php endif; ?>
                                 </td>
                                 <td class="fw-bold" style="color:var(--primary);"><?php echo formatPrice($item['price']); ?></td>

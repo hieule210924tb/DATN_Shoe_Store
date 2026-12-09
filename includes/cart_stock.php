@@ -56,6 +56,7 @@ function evaluateCartItemStock(array $item): array
     return $item;
 }
 
+// gom toàn bộ thông báo lỗi tồn kho của sp có vấn để trong giỏ hàng
 function collectCartStockIssues(array $items): array
 {
     $issues = [];

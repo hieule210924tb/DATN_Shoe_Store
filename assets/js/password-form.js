@@ -1,10 +1,4 @@
-/**
- * WinK - Tiện ích cho form mật khẩu (đổi / quên mật khẩu)
- * - Hiện/ẩn mật khẩu (.cp-toggle[data-target])
- * - Đo độ mạnh mật khẩu (#new_password, #strengthBar, #strengthLabel, #pwRules)
- * - Kiểm tra khớp mật khẩu xác nhận (#confirm_password, #matchHint, #confirmField)
- * - Xóa lỗi khi gõ lại, trạng thái loading cho nút .cp-submit
- */
+
 (function () {
     // Hiện / ẩn mật khẩu
     document.querySelectorAll('.cp-toggle').forEach(function (btn) {

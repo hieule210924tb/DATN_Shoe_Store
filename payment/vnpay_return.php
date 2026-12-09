@@ -55,6 +55,7 @@ if ($vnp_ResponseCode === '00') {
         UPDATE orders
         SET payment_status = 'paid',
             status         = 'confirmed',
+            confirmed_at   = COALESCE(confirmed_at, NOW()),
             updated_at     = NOW()
         WHERE id = ?
     ")->execute([$order['id']]);

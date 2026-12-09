@@ -194,9 +194,9 @@ include __DIR__ . '/includes/header.php';
     </div>
 </section>
 
-<!-- ═══════════════════════════════════════
+<!--
      FEATURES BAR — Glassmorphism icons
-     ═══════════════════════════════════════ -->
+     -->
 <section class="hp-features-wrap">
     <div class="container">
         <div class="hp-features-grid reveal-stagger">
@@ -311,9 +311,9 @@ include __DIR__ . '/includes/header.php';
 </section>
 <?php endif; ?>
 
-<!-- ═══════════════════════════════════════
+<!--
      NEW PRODUCTS
-     ═══════════════════════════════════════ -->
+     -->
 <?php if (!empty($newProducts)): ?>
 <section class="hp-section hp-section--alt">
     <div class="container">
@@ -336,9 +336,9 @@ include __DIR__ . '/includes/header.php';
 </section>
 <?php endif; ?>
 
-<!-- ═══════════════════════════════════════
+<!--
      BANNER CTA — Mid-page promo strip
-     ═══════════════════════════════════════ -->
+     -->
 <section class="hp-promo-strip">
     <div class="hp-promo-strip-bg"></div>
     <div class="container position-relative">
@@ -357,9 +357,9 @@ include __DIR__ . '/includes/header.php';
     </div>
 </section>
 
-<!-- ═══════════════════════════════════════
+<!--
      BEST SELLING
-     ═══════════════════════════════════════ -->
+     -->
 <?php if (!empty($bestSellingProducts)): ?>
 <section class="hp-section">
     <div class="container">
@@ -382,9 +382,9 @@ include __DIR__ . '/includes/header.php';
 </section>
 <?php endif; ?>
 
-<!-- ═══════════════════════════════════════
+<!--
      FEATURED PRODUCTS
-     ═══════════════════════════════════════ -->
+     -->
 <?php if (!empty($featuredProducts)): ?>
 <section class="hp-section hp-section--alt">
     <div class="container">
@@ -407,9 +407,9 @@ include __DIR__ . '/includes/header.php';
 </section>
 <?php endif; ?>
 
-<!-- ═══════════════════════════════════════
+<!--
      BRANDS MARQUEE — Infinite scroll
-     ═══════════════════════════════════════ -->
+     -->
 <?php if (!empty($brands)): ?>
 <section class="hp-section hp-brands-section">
     <div class="container">
@@ -449,9 +449,9 @@ include __DIR__ . '/includes/header.php';
 </section>
 <?php endif; ?>
 
-<!-- ═══════════════════════════════════════
+<!--
      HOMEPAGE JS — Scroll reveal & animations
-     ═══════════════════════════════════════ -->
+     -->
 <script>
 (function () {
     'use strict';

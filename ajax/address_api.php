@@ -1,9 +1,6 @@
 <?php
 
-/**
- * API địa chỉ Việt Nam - WinK Shoe Store
- * Serve dữ liệu 34 tỉnh/thành + xã/phường từ file JSON local
- */
+/** API địa chỉ Việt Nam */
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Cache-Control: public, max-age=86400');  // Cache 1 ngày

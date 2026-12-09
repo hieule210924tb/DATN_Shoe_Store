@@ -1,8 +1,5 @@
 <?php
-/**
- * Review AJAX Actions - WinK Shoe Store
- * Xử lý gửi đánh giá sản phẩm từ phía người dùng
- */
+/** Xử lý gửi đánh giá sản phẩm từ phía người dùng */
 require_once dirname(__DIR__) . '/config/config.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -12,7 +9,7 @@ if (!isLoggedIn()) {
     exit;
 }
 
-$pdo    = getDBConnection();
+$pdo = getDBConnection();
 $userId = getCurrentUserId();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -22,13 +19,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $action = $_POST['action'] ?? '';
 
-// ─────────────────────────────────────────────────────────────────────────────
 // Action: submit_review
-// ─────────────────────────────────────────────────────────────────────────────
 if ($action === 'submit_review') {
-    $orderItemId = (int)($_POST['order_item_id'] ?? 0);
-    $rating      = (int)($_POST['rating']        ?? 0);
-    $content     = trim($_POST['content']        ?? '');
+    $orderItemId = (int) ($_POST['order_item_id'] ?? 0);
+    $rating = (int) ($_POST['rating'] ?? 0);
+    $content = trim($_POST['content'] ?? '');
 
     // --- Validate cơ bản ---
     if ($orderItemId <= 0 || $rating < 1 || $rating > 5) {
@@ -37,12 +32,12 @@ if ($action === 'submit_review') {
     }
 
     // --- Kiểm tra order_item thuộc về user, đơn đã giao, chưa đánh giá ---
-    $stmt = $pdo->prepare("
+    $stmt = $pdo->prepare('
         SELECT oi.id, oi.product_id, oi.is_reviewed, o.status
         FROM order_items oi
         INNER JOIN orders o ON oi.order_id = o.id
         WHERE oi.id = ? AND o.user_id = ?
-    ");
+    ');
     $stmt->execute([$orderItemId, $userId]);
     $item = $stmt->fetch();
 
@@ -76,22 +71,22 @@ if ($action === 'submit_review') {
         $pdo->beginTransaction();
 
         // Lưu đánh giá
-        $ins = $pdo->prepare("
+        $ins = $pdo->prepare('
             INSERT INTO product_reviews (user_id, product_id, order_item_id, rating, content, image)
             VALUES (?, ?, ?, ?, ?, ?)
-        ");
+        ');
         $ins->execute([$userId, $productId, $orderItemId, $rating, $content ?: null, $imageFilename]);
 
         // Đánh dấu order_item đã review
-        $pdo->prepare("UPDATE order_items SET is_reviewed = 1 WHERE id = ?")->execute([$orderItemId]);
+        $pdo->prepare('UPDATE order_items SET is_reviewed = 1 WHERE id = ?')->execute([$orderItemId]);
 
         // Cập nhật avg_rating & total_reviews trong bảng products
-        $pdo->prepare("
+        $pdo->prepare('
             UPDATE products
             SET total_reviews = (SELECT COUNT(*) FROM product_reviews WHERE product_id = ?),
                 avg_rating    = (SELECT ROUND(AVG(rating), 1) FROM product_reviews WHERE product_id = ?)
             WHERE id = ?
-        ")->execute([$productId, $productId, $productId]);
+        ')->execute([$productId, $productId, $productId]);
 
         $pdo->commit();
 

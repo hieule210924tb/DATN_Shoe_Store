@@ -1,7 +1,5 @@
 <?php
-/**
- * Admin Dashboard - WinK Shoe Store
- */
+/** Admin Dashboard */
 $pageTitle = 'Dashboard - WinK Admin';
 include __DIR__ . '/includes/admin_header.php';
 
@@ -11,7 +9,7 @@ $pdo = getDBConnection();
 $revenue = $pdo->query("SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE status = 'delivered' AND payment_status = 'paid'")->fetchColumn();
 
 // Tổng đơn hàng
-$totalOrders = $pdo->query("SELECT COUNT(*) FROM orders")->fetchColumn();
+$totalOrders = $pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn();
 
 // Tổng khách hàng
 $totalCustomers = $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'user'")->fetchColumn();
@@ -23,26 +21,26 @@ $totalProducts = $pdo->query("SELECT COUNT(*) FROM products WHERE status = 'acti
 $pendingOrders = $pdo->query("SELECT COUNT(*) FROM orders WHERE status = 'pending'")->fetchColumn();
 
 // Sản phẩm sắp hết hàng
-$lowStock = $pdo->query("SELECT COUNT(DISTINCT product_id) FROM product_variants WHERE stock_quantity > 0 AND stock_quantity <= 5")->fetchColumn();
+$lowStock = $pdo->query('SELECT COUNT(DISTINCT product_id) FROM product_variants WHERE stock_quantity > 0 AND stock_quantity <= 5')->fetchColumn();
 
 // Đơn hàng gần đây
-$recentOrders = $pdo->query("
+$recentOrders = $pdo->query('
     SELECT o.*, u.full_name 
     FROM orders o 
     INNER JOIN users u ON o.user_id = u.id 
     ORDER BY o.created_at DESC 
     LIMIT 8
-")->fetchAll();
+')->fetchAll();
 
 // Sản phẩm sắp hết hàng (chi tiết)
-$lowStockProducts = $pdo->query("
+$lowStockProducts = $pdo->query('
     SELECT p.name, pv.size, pv.color, pv.stock_quantity
     FROM product_variants pv
     INNER JOIN products p ON pv.product_id = p.id
     WHERE pv.stock_quantity > 0 AND pv.stock_quantity <= 5
     ORDER BY pv.stock_quantity ASC
     LIMIT 8
-")->fetchAll();
+')->fetchAll();
 ?>
 
 <!-- Content Header -->

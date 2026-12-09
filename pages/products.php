@@ -1,14 +1,11 @@
 <?php
 
-/**
- * Trang danh sách sản phẩm - WinK Shoe Store
- * Hỗ trợ: phân trang, lọc theo danh mục/thương hiệu/giá/size, sắp xếp
- */
+/** Trang danh sách sản phẩm */
 require_once dirname(__DIR__) . '/config/config.php';
 
 $pdo = getDBConnection();
 
-// === Lấy tham số filter từ URL ===
+// Lấy tham số filter từ URL
 $categorySlug = $_GET['category'] ?? '';
 $brandSlug = $_GET['brand'] ?? '';
 $minPrice = (int) ($_GET['min_price'] ?? 0);
@@ -18,7 +15,7 @@ $sort = $_GET['sort'] ?? 'newest';
 $page = max(1, (int) ($_GET['page'] ?? 1));
 $perPage = ITEMS_PER_PAGE;
 
-// === Xây dựng query ===
+//  Xây dựng query ==
 $where = ["p.status = 'active'"];
 $params = [];
 
@@ -74,7 +71,7 @@ $totalProducts = (int) $stmtCount->fetchColumn();
 $totalPages = ceil($totalProducts / $perPage);
 $offset = ($page - 1) * $perPage;
 
-// === Lấy sản phẩm ===
+//  Lấy sản phẩm
 $sql = "SELECT p.*, p.thumbnail as primary_image, c.name as category_name, b.name as brand_name
         FROM products p
         LEFT JOIN categories c ON p.category_id = c.id
@@ -86,12 +83,12 @@ $stmtProducts = $pdo->prepare($sql);
 $stmtProducts->execute($params);
 $products = $stmtProducts->fetchAll();
 
-// === Lấy danh mục, thương hiệu, size cho filter sidebar ===
+//  Lấy danh mục, thương hiệu, size cho filter sidebar
 $categories = $pdo->query("SELECT * FROM categories WHERE status = 'active' ORDER BY name")->fetchAll();
 $brands = $pdo->query("SELECT * FROM brands WHERE status = 'active' ORDER BY name")->fetchAll();
 $sizes = $pdo->query('SELECT DISTINCT size FROM product_variants WHERE stock_quantity > 0 ORDER BY CAST(size AS UNSIGNED)')->fetchAll(PDO::FETCH_COLUMN);
 
-// === Tên danh mục hiện tại ===
+//  Tên danh mục hiện tại
 $currentCategory = null;
 if (!empty($categorySlug)) {
     foreach ($categories as $cat) {

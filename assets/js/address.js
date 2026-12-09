@@ -1,35 +1,21 @@
-/**
- * Address Selector - WinK Shoe Store
- * Dữ liệu: 34 tỉnh/thành + xã/phường theo Nghị quyết 202/2025/QH15
- * API: /ajax/address_api.php (serve từ file JSON local)
- */
+
 
 const ADDRESS_API_BASE = BASE_URL + '/ajax/address_api.php';
 
-/**
- * Khởi tạo bộ chọn địa chỉ 2 cấp
- * @param {Object} options
- *   provinceSelectId  - id <select> tỉnh/thành
- *   wardSelectId      - id <select> xã/phường
- *   provinceHiddenId  - id <input hidden> lưu tên tỉnh
- *   wardHiddenId      - id <input hidden> lưu tên xã
- *   defaultProvince   - tên tỉnh hiện tại (preselect)
- *   defaultWard       - tên xã hiện tại (preselect)
- */
 function initAddressSelector(options = {}) {
     const {
         provinceSelectId = 'select_province',
-        wardSelectId     = 'select_ward',
+        wardSelectId = 'select_ward',
         provinceHiddenId = 'hidden_city',
-        wardHiddenId     = 'hidden_ward',
-        defaultProvince  = '',
-        defaultWard      = '',
+        wardHiddenId = 'hidden_ward',
+        defaultProvince = '',
+        defaultWard = '',
     } = options;
 
     const selProvince = document.getElementById(provinceSelectId);
-    const selWard     = document.getElementById(wardSelectId);
+    const selWard = document.getElementById(wardSelectId);
     const hidProvince = document.getElementById(provinceHiddenId);
-    const hidWard     = document.getElementById(wardHiddenId);
+    const hidWard = document.getElementById(wardHiddenId);
 
     if (!selProvince || !selWard) return;
 
@@ -77,7 +63,7 @@ function initAddressSelector(options = {}) {
         const name = this.options[this.selectedIndex]?.dataset.name || '';
 
         if (hidProvince) hidProvince.value = name;
-        if (hidWard)     hidWard.value = '';
+        if (hidWard) hidWard.value = '';
 
         selWard.innerHTML = '<option value="">-- Đang tải... --</option>';
         selWard.disabled = true;

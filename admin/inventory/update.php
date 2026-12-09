@@ -29,7 +29,7 @@ if (!$variant) {
     exit;
 }
 
-// Tự động tính trạng thái tồn kho (ngưỡng sắp hết: ≤ 5)
+// Tự động tính trạng thái tồn kho
 if ($quantity === 0) {
     $newStatus = 'out_of_stock';
 } elseif ($quantity <= 5) {

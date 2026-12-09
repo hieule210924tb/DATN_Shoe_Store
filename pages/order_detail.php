@@ -13,12 +13,13 @@ if ($orderId <= 0) {
 }
 
 // Lấy thông tin đơn hàng
-$stmt = $pdo->prepare('
-    SELECT o.*, v.code as voucher_code, v.discount_type, v.discount_value
+$stmt = $pdo->prepare("
+    SELECT o.*, v.code as voucher_code, v.discount_type, v.discount_value,
+           (SELECT MAX(p.paid_at) FROM payments p WHERE p.order_id = o.id AND p.status IN ('success', 'refunded')) AS paid_at
     FROM orders o
     LEFT JOIN vouchers v ON o.voucher_id = v.id
     WHERE o.id = ? AND o.user_id = ?
-');
+");
 $stmt->execute([$orderId, $userId]);
 $order = $stmt->fetch();
 
@@ -98,6 +99,16 @@ include dirname(__DIR__) . '/includes/header.php';
                     </div>
                     <hr class="my-3 opacity-25">
                     <h6 class="fw-bold mb-3 text-secondary" style="font-size:14px;"><i class="fas fa-history me-2"></i>Mốc thời gian xử lý đơn hàng</h6>
+                    <?php
+                    $isConfirmedStep = !empty($order['confirmed_at']) || in_array($order['status'], ['confirmed', 'shipping', 'delivered'], true);
+                    $confirmedTime = $order['confirmed_at'] ?: ($isConfirmedStep ? ($order['paid_at'] ?? $order['shipping_at'] ?? $order['updated_at'] ?? $order['created_at']) : null);
+
+                    $isShippingStep = !empty($order['shipping_at']) || in_array($order['status'], ['shipping', 'delivered'], true);
+                    $shippingTime = $order['shipping_at'] ?: ($isShippingStep ? ($order['delivered_at'] ?? $order['updated_at']) : null);
+
+                    $isDeliveredStep = !empty($order['delivered_at']) || $order['status'] === 'delivered';
+                    $deliveredTime = $order['delivered_at'] ?: ($isDeliveredStep ? $order['updated_at'] : null);
+                    ?>
                     <div class="row g-2">
                         <div class="col-sm-6 col-md-3">
                             <div class="order-timeline-step active-step">
@@ -106,27 +117,27 @@ include dirname(__DIR__) . '/includes/header.php';
                             </div>
                         </div>
                         <div class="col-sm-6 col-md-3">
-                            <div class="order-timeline-step <?php echo !empty($order['confirmed_at']) ? 'active-step border-primary' : 'text-muted'; ?>">
+                            <div class="order-timeline-step <?php echo $isConfirmedStep ? 'active-step border-primary' : 'text-muted'; ?>">
                                 <small class="text-muted d-block mb-1" style="font-size:12px;"><i class="fas fa-check-circle text-primary me-1"></i>Đã xác nhận lúc</small>
-                                <div class="fw-bold" style="font-size:13px;"><?php echo !empty($order['confirmed_at']) ? formatDate($order['confirmed_at'], 'd/m/Y H:i') : '—'; ?></div>
+                                <div class="fw-bold" style="font-size:13px;"><?php echo !empty($confirmedTime) ? formatDate($confirmedTime, 'd/m/Y H:i') : '—'; ?></div>
                             </div>
                         </div>
                         <div class="col-sm-6 col-md-3">
-                            <div class="order-timeline-step <?php echo !empty($order['shipping_at']) ? 'active-step border-info' : 'text-muted'; ?>">
+                            <div class="order-timeline-step <?php echo $isShippingStep ? 'active-step border-info' : 'text-muted'; ?>">
                                 <small class="text-muted d-block mb-1" style="font-size:12px;"><i class="fas fa-truck text-info me-1"></i>Đang giao lúc</small>
-                                <div class="fw-bold" style="font-size:13px;"><?php echo !empty($order['shipping_at']) ? formatDate($order['shipping_at'], 'd/m/Y H:i') : '—'; ?></div>
+                                <div class="fw-bold" style="font-size:13px;"><?php echo !empty($shippingTime) ? formatDate($shippingTime, 'd/m/Y H:i') : '—'; ?></div>
                             </div>
                         </div>
                         <div class="col-sm-6 col-md-3">
                             <?php if ($order['status'] === 'cancelled'): ?>
                             <div class="order-timeline-step active-step border-danger">
                                 <small class="text-muted d-block mb-1" style="font-size:12px;"><i class="fas fa-times-circle text-danger me-1"></i>Đã hủy lúc</small>
-                                <div class="fw-bold text-danger" style="font-size:13px;"><?php echo !empty($order['cancelled_at']) ? formatDate($order['cancelled_at'], 'd/m/Y H:i') : '—'; ?></div>
+                                <div class="fw-bold text-danger" style="font-size:13px;"><?php echo !empty($order['cancelled_at']) ? formatDate($order['cancelled_at'], 'd/m/Y H:i') : (!empty($order['updated_at']) ? formatDate($order['updated_at'], 'd/m/Y H:i') : '—'); ?></div>
                             </div>
                             <?php else: ?>
-                            <div class="order-timeline-step <?php echo !empty($order['delivered_at']) ? 'active-step border-success' : 'text-muted'; ?>">
+                            <div class="order-timeline-step <?php echo $isDeliveredStep ? 'active-step border-success' : 'text-muted'; ?>">
                                 <small class="text-muted d-block mb-1" style="font-size:12px;"><i class="fas fa-box-open text-success me-1"></i>Đã giao lúc</small>
-                                <div class="fw-bold <?php echo !empty($order['delivered_at']) ? 'text-success' : ''; ?>" style="font-size:13px;"><?php echo !empty($order['delivered_at']) ? formatDate($order['delivered_at'], 'd/m/Y H:i') : '—'; ?></div>
+                                <div class="fw-bold <?php echo $isDeliveredStep ? 'text-success' : ''; ?>" style="font-size:13px;"><?php echo !empty($deliveredTime) ? formatDate($deliveredTime, 'd/m/Y H:i') : '—'; ?></div>
                             </div>
                             <?php endif; ?>
                         </div>

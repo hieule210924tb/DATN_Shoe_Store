@@ -2,12 +2,8 @@
 
 /** Các hàm tiện ích dùng chung cho toàn bộ hệ thống */
 
-// HÀM BẢO MẬT & ESCAPE
-
 /**
  * Escape output để chống XSS
- * @param string $string Chuỗi cần escape
- * @return string
  */
 function e($string)
 {
@@ -16,7 +12,6 @@ function e($string)
 
 /**
  * Tạo CSRF token
- * @return string
  */
 function generateCsrfToken()
 {
@@ -28,8 +23,6 @@ function generateCsrfToken()
 
 /**
  * Xác thực CSRF token
- * @param string $token Token cần kiểm tra
- * @return bool
  */
 function verifyCsrfToken($token)
 {
@@ -38,7 +31,6 @@ function verifyCsrfToken($token)
 
 /**
  * Hiển thị input hidden chứa CSRF token
- * @return string
  */
 function csrfField()
 {
@@ -58,8 +50,6 @@ function redirect($url)
 
 /**
  * Tạo URL đầy đủ từ path
- * @param string $path Đường dẫn tương đối
- * @return string
  */
 function url($path = '')
 {
@@ -68,8 +58,6 @@ function url($path = '')
 
 /**
  * Tạo URL cho assets
- * @param string $path Đường dẫn file asset
- * @return string
  */
 function asset($path)
 {
@@ -79,8 +67,7 @@ function asset($path)
 // HÀM THÔNG BÁO (FLASH MESSAGE)
 
 /**
- * Đặt thông báo flash
- * @param string $type Loại thông báo: success, error, warning, info
+ * Đặt thông báo flas
  */
 function setFlashMessage($type, $message)
 {
@@ -92,7 +79,6 @@ function setFlashMessage($type, $message)
 
 /**
  * Lấy và xóa thông báo flash
- * @return array|null
  */
 function getFlashMessage()
 {
@@ -106,7 +92,6 @@ function getFlashMessage()
 
 /**
  * Hiển thị thông báo flash dạng Bootstrap alert
- * @return string HTML
  */
 function displayFlashMessage()
 {
@@ -141,7 +126,6 @@ function displayFlashMessage()
 
 /**
  * Kiểm tra đã đăng nhập chưa
- * @return bool
  */
 function isLoggedIn()
 {
@@ -150,7 +134,6 @@ function isLoggedIn()
 
 /**
  * Kiểm tra có phải Admin không
- * @return bool
  */
 function isAdmin()
 {
@@ -159,7 +142,6 @@ function isAdmin()
 
 /**
  * Lấy ID người dùng hiện tại
- * @return int|null
  */
 function getCurrentUserId()
 {
@@ -168,7 +150,6 @@ function getCurrentUserId()
 
 /**
  * Lấy tên người dùng hiện tại
- * @return string|null
  */
 function getCurrentUserName()
 {
@@ -177,7 +158,6 @@ function getCurrentUserName()
 
 /**
  * Lấy avatar người dùng hiện tại
- * @return string URL avatar
  */
 function getCurrentUserAvatar()
 {
