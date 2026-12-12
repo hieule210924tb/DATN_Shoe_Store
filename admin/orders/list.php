@@ -224,7 +224,7 @@ $baseUrl = url('admin/orders/list.php') . '?search=' . urlencode($search)
                                 </td>
                                 <td class="text-center">
                                     <span class="badge badge-light border">
-                                        <?php echo $order['shipping_method'] === 'express' ? '⚡ Nhanh' : '📦 Thường'; ?>
+                                        <?php echo $order['shipping_method'] === 'express' ? 'Nhanh' : 'Thường'; ?>
                                     </span>
                                 </td>
                                 <td class="text-center text-muted" style="font-size:13px;">

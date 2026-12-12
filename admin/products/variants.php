@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Hàm tính status tự động từ số lượng tồn kho
     $calcStatus = function (int $qty): string {
-        if ($qty === 0)
+        if ($qty <= 0)
             return 'out_of_stock';
         if ($qty <= 5)
             return 'low_stock';
@@ -32,11 +32,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'add') {
         $size = trim($_POST['size'] ?? '');
         $color = trim($_POST['color'] ?? '');
-        $stock = (int) ($_POST['stock_quantity'] ?? 0);
+        $rawStock = trim((string) ($_POST['stock_quantity'] ?? ''));
         $sku = trim($_POST['sku'] ?? '') ?: null;
-        $status = $calcStatus($stock);
 
-        if (!empty($size) && !empty($color)) {
+        if ($rawStock === '' || filter_var($rawStock, FILTER_VALIDATE_INT) === false || (int) $rawStock < 0) {
+            setFlashMessage('error', 'Số lượng tồn kho không hợp lệ (phải là số nguyên lớn hơn hoặc bằng 0).');
+        } elseif (!empty($size) && !empty($color)) {
+            $stock = (int) $rawStock;
+            $status = $calcStatus($stock);
+
             // Kiểm tra trùng
             $stmtCheck = $pdo->prepare('SELECT id FROM product_variants WHERE product_id = ? AND size = ? AND color = ?');
             $stmtCheck->execute([$productId, $size, $color]);
@@ -52,13 +56,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($action === 'update') {
         $variantId = (int) ($_POST['variant_id'] ?? 0);
-        $stock = (int) ($_POST['stock_quantity'] ?? 0);
+        $rawStock = trim((string) ($_POST['stock_quantity'] ?? ''));
         $sku = trim($_POST['sku'] ?? '') ?: null;
-        $status = $calcStatus($stock);
 
-        $stmtUpdate = $pdo->prepare('UPDATE product_variants SET stock_quantity = ?, sku = ?, status = ? WHERE id = ? AND product_id = ?');
-        $stmtUpdate->execute([$stock, $sku, $status, $variantId, $productId]);
-        setFlashMessage('success', 'Cập nhật biến thể thành công!');
+        if ($variantId <= 0) {
+            setFlashMessage('error', 'Biến thể không hợp lệ.');
+        } elseif ($rawStock === '' || filter_var($rawStock, FILTER_VALIDATE_INT) === false || (int) $rawStock < 0) {
+            setFlashMessage('error', 'Số lượng tồn kho không hợp lệ (phải là số nguyên lớn hơn hoặc bằng 0).');
+        } else {
+            $stock = (int) $rawStock;
+            $status = $calcStatus($stock);
+
+            $stmtUpdate = $pdo->prepare('UPDATE product_variants SET stock_quantity = ?, sku = ?, status = ? WHERE id = ? AND product_id = ?');
+            $stmtUpdate->execute([$stock, $sku, $status, $variantId, $productId]);
+            setFlashMessage('success', 'Cập nhật biến thể thành công!');
+        }
     } elseif ($action === 'delete') {
         $variantId = (int) ($_POST['variant_id'] ?? 0);
         try {
@@ -140,7 +152,7 @@ include dirname(__DIR__) . '/includes/admin_header.php';
                                 <div class="col-4">
                                     <div class="form-group">
                                         <label>Tồn kho</label>
-                                        <input type="number" name="stock_quantity" class="form-control" value="5" min="0">
+                                        <input type="number" name="stock_quantity" class="form-control" value="5" min="0" step="1" required>
                                     </div>
                                 </div>
                             </div>
@@ -185,9 +197,9 @@ include dirname(__DIR__) . '/includes/admin_header.php';
                                                 <input type="hidden" name="action" value="update">
                                                 <input type="hidden" name="variant_id" value="<?php echo $v['id']; ?>">
                                                 <input type="hidden" name="sku" value="<?php echo e($v['sku']); ?>">
-                                                <input type="number" name="stock_quantity" value="<?php echo $v['stock_quantity']; ?>" 
-                                                       class="form-control form-control-sm d-inline" style="width:70px;" min="0"
-                                                       onchange="this.form.submit()">
+                                                <input type="number" name="stock_quantity" value="<?php echo (int) $v['stock_quantity']; ?>" 
+                                                       class="form-control form-control-sm d-inline" style="width:70px;" min="0" step="1" required
+                                                       onchange="if (this.reportValidity()) { this.form.submit(); }">
                                             </form>
                                         </td>
                                         <td>

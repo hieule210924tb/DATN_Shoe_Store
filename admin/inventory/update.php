@@ -12,10 +12,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 $pdo = getDBConnection();
 $variantId = (int) ($_POST['variant_id'] ?? 0);
-$quantity = (int) ($_POST['quantity'] ?? -1);
+$rawQty = trim((string) ($_POST['quantity'] ?? ''));
+$quantity = ($rawQty !== '' && filter_var($rawQty, FILTER_VALIDATE_INT) !== false) ? (int) $rawQty : -1;
 
 if ($variantId <= 0 || $quantity < 0) {
-    echo json_encode(['success' => false, 'message' => 'Dữ liệu không hợp lệ.']);
+    echo json_encode(['success' => false, 'message' => 'Số lượng tồn kho phải là số nguyên lớn hơn hoặc bằng 0.']);
     exit;
 }
 

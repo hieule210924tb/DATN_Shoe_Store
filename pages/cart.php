@@ -24,6 +24,7 @@ if ($cart) {
         $totalAmount += $item['price'] * $item['quantity'];
     }
 }
+// Giỏ hàng ko rỗng và ko có lỗi tồn kho
 $canCheckout = !empty($cartItems) && empty($stockIssues);
 
 $pageTitle = 'Giỏ hàng - WinK Shoe Store';

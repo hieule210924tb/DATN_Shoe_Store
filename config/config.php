@@ -64,12 +64,11 @@ define('STORE_ADDRESS', 'Trung Kính,Hà Nội, Việt Nam');
 
 // Cấu hình VNPay Sandbox
 // *** Đăng ký tại https://sandbox.vnpayment.vn/devreg/ để lấy TMN Code và Hash Secret riêng ***
-define('VNPAY_TMN_CODE', 'UGBE4L5Q');  // Thay bằng TMN Code của bạn
-define('VNPAY_HASH_SECRET', 'FTHCQFMCNZRCNYYDZIKVKQJWRREXQLBU');  // Thay bằng Hash Secret của bạn
+define('VNPAY_TMN_CODE', 'UGBE4L5Q');
+define('VNPAY_HASH_SECRET', 'FTHCQFMCNZRCNYYDZIKVKQJWRREXQLBU');
 define('VNPAY_URL', 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html');
 define('VNPAY_RETURN_URL', BASE_URL . '/payment/vnpay_return.php');
 define('VNPAY_IPN_URL', BASE_URL . '/payment/vnpay_return.php');
-
 
 // Cấu hình gửi Email (Gmail SMTP qua PHPMailer)
 // *** Bật xác minh 2 bước cho Gmail, rồi tạo App Password tại https://myaccount.google.com/apppasswords ***
